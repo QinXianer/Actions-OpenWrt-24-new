@@ -152,6 +152,7 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         DEBUG_BRANCH: ${{ env.DEBUG_BRANCH }}
         AUTO_LOOP: ${{ env.AUTO_LOOP }}
+        MAX_ROUNDS: 10
       run: |
         cd openwrt
         echo -e "$(nproc) thread compile"
