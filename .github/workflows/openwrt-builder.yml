@@ -19,9 +19,9 @@ on:
         required: false
         default: 'false'
       ssh_on_failure:
-        description: '编译失败时自动开 SSH 并等待接入'
+        description: '编译失败时开 SSH（默认关闭，避免阻塞自动续编）'
         required: false
-        default: 'true'
+        default: 'false'
 
 env:
   REPO_URL: https://github.com/ATTNT/immortalwrt-mt798x-6.6
@@ -199,7 +199,7 @@ jobs:
         fi
 
     - name: SSH connection to Actions (on build failure)
-      if: steps.compile.outputs.status == 'failed' && github.event.inputs.ssh_on_failure != 'false'
+      if: steps.compile.outputs.status == 'failed' && github.event.inputs.ssh_on_failure == 'true'
       uses: P3TERX/ssh2actions@v1.0.0
       env:
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
