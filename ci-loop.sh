@@ -25,16 +25,25 @@ git config user.email "github-actions[bot]@users.noreply.github.com"
 # ---------------------------------------------------------------- 通道初始化
 init_channel() {
   rm -rf "$CHAN_DIR"
-  if git clone --depth 1 --branch "$DEBUG_BRANCH" \
-        "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-        "$CHAN_DIR" 2>/dev/null; then
+  CHAN_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+  if git clone --depth 1 --branch "$DEBUG_BRANCH" "$CHAN_URL" "$CHAN_DIR" 2>/tmp/chan-clone.err; then
     echo "[ci-loop] 已连接调试通道分支 $DEBUG_BRANCH"
   else
+    echo "[ci-loop] clone 失败，使用本地 init (原因: $(head -1 /tmp/chan-clone.err))"
     mkdir -p "$CHAN_DIR"
     cd "$CHAN_DIR"
     git init -q
-    git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+    git remote add origin "$CHAN_URL"
     git checkout -qb "$DEBUG_BRANCH"
+    # 必须有一个初始提交，否则首次 push 会被拒绝
+    echo "# ci channel" > README.md
+    git add README.md
+    git -c user.name="github-actions[bot]" \
+        -c user.email="github-actions[bot]@users.noreply.github.com" \
+        commit -q -m "ci: init channel"
+    git push -q -u origin "$DEBUG_BRANCH" 2>/tmp/chan-push.err || {
+      echo "[ci-loop] !! 通道 push 失败: $(head -1 /tmp/chan-push.err)"
+    }
     echo "[ci-loop] 新建调试通道分支 $DEBUG_BRANCH"
     cd "$SRC_DIR"
   fi
@@ -49,8 +58,14 @@ pub_state() {
 EOF
   cd "$CHAN_DIR"
   git add -A
-  git commit -q -m "ci: $phase round=$round rc=$rc" 2>/dev/null || true
-  git push -q origin "$DEBUG_BRANCH" 2>/dev/null || true
+  if ! git diff --cached --quiet; then
+    git -c user.name="github-actions[bot]" \
+        -c user.email="github-actions[bot]@users.noreply.github.com" \
+        commit -q -m "ci: $phase round=$round rc=$rc" 2>/dev/null || true
+  fi
+  if ! git push -q origin "$DEBUG_BRANCH" 2>/tmp/chan-push2.err; then
+    echo "[ci-loop] !! status push 失败 (phase=$phase): $(head -1 /tmp/chan-push2.err)"
+  fi
   cd "$SRC_DIR"
 }
 
