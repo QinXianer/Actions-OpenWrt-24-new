@@ -53,12 +53,38 @@ if [ $? -ne 0 ] || [ ! -s "/workdir/$ASSET" ]; then
   exit 0
 fi
 
-echo "[restore] 解压工具链（保留符号链接）..."
-unzip -q -o "/workdir/$ASSET" -d /workdir/openwrt
-if ls -d staging_dir/toolchain-* >/dev/null 2>&1; then
-  echo "[restore] 工具链恢复成功，可跳过工具链重编"
-else
-  echo "[restore] 解压后未发现工具链目录，走正常编译"
+# 体积校验：完整工具链（build_dir + staging_dir）>200MB，小于则是坏缓存
+SZ=$(stat -c%s "/workdir/$ASSET")
+if [ "$SZ" -lt 209715200 ]; then
+  echo "[restore] !! 缓存仅 $SZ 字节（<200MB），判定为坏缓存，走正常编译"
+  rm -f "/workdir/$ASSET"
+  exit 0
 fi
+
+echo "[restore] 缓存 $SZ 字节，校验通过，解压..."
+unzip -q -o "/workdir/$ASSET" -d /workdir/openwrt
+UNZIP_RC=$?
+if [ $UNZIP_RC -ne 0 ]; then
+  echo "[restore] !! 解压失败 rc=$UNZIP_RC，走正常编译"
+  rm -f "/workdir/$ASSET"
+  exit 0
+fi
+
+# 功能性验证：编译器能执行 + build_dir 的 stamp 存在（缺一不可）
+GCC=$(find staging_dir/toolchain-* -name '*-gcc' -type f 2>/dev/null | head -1)
+if [ -z "$GCC" ]; then
+  echo "[restore] !! 解压后未找到交叉编译器，走正常编译"
+  rm -f "/workdir/$ASSET"; exit 0
+fi
+if ! "$GCC" --version >/dev/null 2>&1; then
+  echo "[restore] !! 交叉编译器不可执行，走正常编译"
+  rm -f "/workdir/$ASSET"; exit 0
+fi
+if ! ls build_dir/toolchain-*/.built >/dev/null 2>&1; then
+  echo "[restore] !! 缺 build_dir toolchain stamp，make 仍会重编；标记缓存不可靠"
+  # 有编译器就先用着，但提示用户
+  echo "[restore] 警告: 工具链可能仍被 make 重编"
+fi
+echo "[restore] 工具链恢复成功 ($($GCC -dumpmachine))，编译器可用"
 rm -f "/workdir/$ASSET"
 exit 0

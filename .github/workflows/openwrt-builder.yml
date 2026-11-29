@@ -295,7 +295,7 @@ jobs:
     # ============================================================
     - name: Pack toolchain
       id: packtc
-      if: (env.UPLOAD_TOOLCHAIN == 'true' || inputs.upload_toolchain == true) && !cancelled()
+      if: (env.UPLOAD_TOOLCHAIN == 'true' || inputs.upload_toolchain == true) && steps.compile.outputs.status == 'success' && !cancelled()
       run: |
         echo "[pack] 工具链上传已开启，开始打包..."
         chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
