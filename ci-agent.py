@@ -51,8 +51,15 @@ def api(path, method="GET", data=None, retries=5):
 
 
 def branch_sha(repo, br):
-    d = api("/repos/%s/git/ref/heads/%s" % (repo, br))
-    return d["object"]["sha"] if d else None
+    """分支不存在时返回 None（构建尚未失败、runner 还没创建通道）"""
+    try:
+        d = api("/repos/%s/git/ref/heads/%s" % (repo, br))
+        return d["object"]["sha"] if d else None
+    except RuntimeError as e:
+        if "404" in str(e):
+            return None
+        raise
+
 
 
 def read_tree(repo, sha):
