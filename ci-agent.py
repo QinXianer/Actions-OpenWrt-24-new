@@ -103,6 +103,19 @@ def analyze(errors, diff):
     added = 0
     text = errors + "\n" + diff
 
+    # 先剔除无害的 Kconfig 递归依赖提示（后面紧跟 "configuration written to .config"，
+    # 说明 make defconfig 实际成功，不能当成致命错误去改 .config）
+    lines_arr = errors.splitlines()
+    fatal = []
+    for idx, l in enumerate(lines_arr):
+        if "recursive dependency detected" in l:
+            continue
+        if re.search(r"depends on \S+ depends on itself|symbol \S+ depends on \S+", l) and \
+           any("recursive dependency" in x for x in lines_arr[max(0, idx - 3):idx]):
+            continue
+        fatal.append(l)
+    errors = "\n".join(fatal)
+
     # 规则 1：缺包 -> feeds install
     miss_pkgs = [p for p in re.findall(
         r"Package/([A-Za-z0-9_.+\-]+) is missing", errors) if p]
