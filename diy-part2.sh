@@ -50,7 +50,33 @@ else
 fi
 
 # ------------------------------------------------------------------
-# 3. 只保留 sysupgrade.bin（避免生成 factory.bin 造成刷机混淆）
+# 3. 绕开 uci-defaults：直接把 LuCI 页面文件放到最终路径
+#    luci-app-mtwifi-cfg 靠首次开机的 uci-defaults 脚本 mv 文件，
+#    升级固件保留配置时该脚本不会重跑，导致无线设置页面消失。
+#    这里在打包前直接放到位，固件天生就有页面。
+# ------------------------------------------------------------------
+MTWIFI_ROOT="package/mtk/applications/luci-app-mtwifi-cfg/root"
+if [ -d "$MTWIFI_ROOT" ]; then
+  mkdir -p "$MTWIFI_ROOT/www/luci-static/resources/view/network"
+  mkdir -p "$MTWIFI_ROOT/usr/share/luci/menu.d"
+  # 无线设置页面：直接覆盖 wireless.js
+  if [ -f "$MTWIFI_ROOT/usr/share/luci-app-mtwifi-cfg/wireless-mtk.js" ]; then
+    cp "$MTWIFI_ROOT/usr/share/luci-app-mtwifi-cfg/wireless-mtk.js" \
+       "$MTWIFI_ROOT/www/luci-static/resources/view/network/wireless.js"
+    echo "[3] 无线设置页面已就位 (wireless.js)"
+  fi
+  # 状态菜单注入
+  if [ -f "$MTWIFI_ROOT/usr/share/luci-app-mtwifi-cfg/luci-mod-status.json" ]; then
+    cp "$MTWIFI_ROOT/usr/share/luci-app-mtwifi-cfg/luci-mod-status.json" \
+       "$MTWIFI_ROOT/usr/share/luci/menu.d/luci-mod-status.json"
+    echo "[3] 状态菜单已就位 (luci-mod-status.json)"
+  fi
+else
+  echo "[3] !! 警告: $MTWIFI_ROOT 不存在，跳过"
+fi
+
+# ------------------------------------------------------------------
+# 4. 只保留 sysupgrade.bin（避免生成 factory.bin 造成刷机混淆）
 # ------------------------------------------------------------------
 FIRMWARE_MK="target/linux/mediatek/image/filogic.mk"
 if [ -f "$FIRMWARE_MK" ] && grep -q 'define Device/nokia_ea0326gmp' "$FIRMWARE_MK"; then
