@@ -120,6 +120,14 @@ jobs:
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
 
+    # ============================================================
+    # 恢复工具链缓存：命中则从 Release 下载解压，跳过工具链重编
+    # ============================================================
+    - name: Restore toolchain cache
+      run: |
+        chmod +x $GITHUB_WORKSPACE/restore-toolchain.sh
+        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" bash $GITHUB_WORKSPACE/restore-toolchain.sh
+
     - name: Download package
       id: package
       run: |
@@ -266,6 +274,33 @@ jobs:
         tag_name: ${{ steps.tag.outputs.release_tag }}
         body_path: release.txt
         files: ${{ env.FIRMWARE }}/*
+
+    # ============================================================
+    # 打包交叉工具链并发布到 Release（tag: toolchain），
+    # 供后续构建复用，避免每次重编工具链（可省 30-60 分钟）
+    # ============================================================
+    - name: Pack toolchain
+      id: packtc
+      if: steps.compile.outputs.status == 'success' && !cancelled()
+      run: |
+        chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
+        bash $GITHUB_WORKSPACE/pack-toolchain.sh
+        if [ -f /tmp/toolchain_zip_path ]; then
+          echo "status=success" >> $GITHUB_OUTPUT
+          echo "path=$(cat /tmp/toolchain_zip_path)" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Upload toolchain to release
+      uses: softprops/action-gh-release@v3
+      if: steps.paktc.outputs.status == 'success' && !cancelled()
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: toolchain
+        body: |
+          OpenWrt 24.10 / kernel 6.6 / aarch64_cortex-a53 musl 交叉工具链
+          由 Actions 首次成功编译后打包，后续构建自动下载复用。
+        files: ${{ steps.paktc.outputs.path }}
 
     - name: Delete workflow runs
       uses: GitRML/delete-workflow-runs@main
