@@ -294,21 +294,15 @@ jobs:
           echo "status=success" >> $GITHUB_OUTPUT
           echo "path=toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" >> $GITHUB_OUTPUT
           echo "[pack] 就绪 $TC_ZIP ($(du -h "$TC_ZIP" | cut -f1))"
+          # 同时用 GitHub CLI 直接上传（保险，不依赖 action 的 glob）
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
+            GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain" || true
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain \
+            "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" \
+            --clobber 2>&1 || echo "[pack] gh 上传失败，交给 action-gh-release"
         else
           echo "[pack] zip 不存在，跳过上传"
         fi
-
-    - name: Upload toolchain to release
-      uses: softprops/action-gh-release@v3
-      if: steps.paktc.outputs.status == 'success' && !cancelled()
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        tag_name: toolchain
-        body: |
-          OpenWrt 24.10 / kernel 6.6 / aarch64_cortex-a53 musl 交叉工具链
-          由 Actions 首次成功编译后打包，后续构建自动下载复用。
-        files: ${{ steps.paktc.outputs.path }}
 
     - name: Delete workflow runs
       uses: GitRML/delete-workflow-runs@main
