@@ -53,7 +53,7 @@ FIRMWARE_MK="target/linux/mediatek/image/filogic.mk"
 if [ -f "$FIRMWARE_MK" ] && grep -q 'define Device/nokia_ea0326gmp' "$FIRMWARE_MK"; then
   # 3a. 替换 DEVICE_PACKAGES
   sed -i '/define Device\/nokia_ea0326gmp/,/^endef/{
-    s|^  DEVICE_PACKAGES := .*|  DEVICE_PACKAGES := kmod-mt_wifi kmod-conninfra kmod-warp kmod-mediatek_hnat wifi-dats wifi-profile mtwifi-cfg luci-app-mtwifi-cfg|
+    s|^  DEVICE_PACKAGES := .*|  DEVICE_PACKAGES := kmod-mt_wifi kmod-conninfra kmod-warp kmod-mediatek_hnat wifi-dats wifi-scripts mtwifi-cfg-ucode iwinfo-ucode luci-app-mtwifi-cfg|
   }' "$FIRMWARE_MK"
 
   # 3b. 只保留 sysupgrade.bin（避免生成 factory.bin 造成刷机混淆）
@@ -103,8 +103,16 @@ ensure "CONFIG_PACKAGE_kmod-conninfra=y"
 ensure "CONFIG_PACKAGE_kmod-warp=y"
 ensure "CONFIG_PACKAGE_kmod-mediatek_hnat=y"
 ensure "CONFIG_PACKAGE_wifi-dats=y"
-ensure "CONFIG_PACKAGE_wifi-profile=y"
-ensure "CONFIG_PACKAGE_mtwifi-cfg=y"
+# 使用原厂 25.12 的 ucode 组合（Lua 版 mtwifi-cfg / wifi-profile 会导致
+# luci-app-mtwifi-cfg 依赖不满足，无线设置页面消失）
+ensure "CONFIG_PACKAGE_wifi-scripts=y"
+ensure "CONFIG_WIFI_SCRIPTS_UCODE=y"
+ensure "CONFIG_PACKAGE_mtwifi-cfg-ucode=y"
+ensure "CONFIG_PACKAGE_iwinfo-ucode=y"
+ensure "CONFIG_PACKAGE_ucode-mod-iwinfo=y"
+ensure "CONFIG_PACKAGE_ucode-mod-datconf=y"
+ensure "CONFIG_PACKAGE_ucode-mod-l1parser=y"
+ensure "CONFIG_PACKAGE_datconf=y"
 ensure "CONFIG_MTK_MT_WIFI=m"
 ensure "CONFIG_MTK_MT_WIFI_DRIVER_VERSION_7673=y"
 ensure "CONFIG_MTK_MT_WIFI_MT7981_20260601=y"
@@ -118,6 +126,15 @@ ensure "CONFIG_WED_HW_RRO_SUPPORT=y"
 ensure "CONFIG_PACKAGE_mtkhqos_util=y"
 ensure "CONFIG_PACKAGE_luci-app-eqos-mtk=y"
 ensure "CONFIG_PACKAGE_luci-app-turboacc-mtk=y"
+ensure "CONFIG_PACKAGE_luci-i18n-turboacc-mtk-zh-cn=y"
+ensure "CONFIG_PACKAGE_luci-i18n-mtwifi-cfg-zh-cn=y"
+ensure "CONFIG_TURBOACC_INCLUDE_NO_FASTPATH=y"
+ensure "CONFIG_PACKAGE_kmod-ipt-fullconenat=y"
+ensure "CONFIG_PACKAGE_kmod-nft-fullcone=y"
+# 显式关闭 Lua 版（与 ucode 版冲突）
+sed -i 's/^CONFIG_PACKAGE_mtwifi-cfg=y$/# CONFIG_PACKAGE_mtwifi-cfg is not set/' .config 2>/dev/null
+sed -i 's/^CONFIG_PACKAGE_iwinfo=y$/# CONFIG_PACKAGE_iwinfo is not set/' .config 2>/dev/null
+sed -i 's/^CONFIG_PACKAGE_wifi-profile=y$/# CONFIG_PACKAGE_wifi-profile is not set/' .config 2>/dev/null
 echo "    done"
 
 # ------------------------------------------------------------------
