@@ -8,177 +8,213 @@
 # Description: Build OpenWrt using GitHub Actions
 #
 
-# 工作流名称
 name: Build OpenWrt
 
-# 触发方式：支持仓库调度（repository_dispatch）和手动触发（workflow_dispatch）
 on:
   repository_dispatch:
   workflow_dispatch:
     inputs:
       ssh:
-        description: 'SSH connection to Actions'   # 手动触发时是否开启SSH调试
+        description: 'SSH connection to Actions (true = 编译前就接入)'
         required: false
         default: 'false'
+      ssh_on_failure:
+        description: '编译失败时自动开 SSH 并等待接入'
+        required: false
+        default: 'true'
 
-# 全局环境变量，所有步骤均可使用
 env:
-  REPO_URL: https://github.com/Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly   # 源码仓库地址
-  REPO_BRANCH: openwrt-24.10-6.6                      # 要克隆的分支
-  FEEDS_CONF: feeds.conf.default                      # feeds配置文件名称
-  CONFIG_FILE: .config                                # OpenWrt配置文件名称
-  DIY_P1_SH: diy-part1.sh                             # 自定义预处理脚本1（在更新feeds前执行）
-  DIY_P2_SH: diy-part2.sh                             # 自定义预处理脚本2（在加载配置后执行）
-  UPLOAD_FIRMWARE: true                               # 是否上传整理后的固件文件
-  UPLOAD_RELEASE: true                                # 是否发布到GitHub Release
-  TZ: Asia/Shanghai                                   # 时区设置
-  # 强制使用 Node.js 24 运行 JavaScript Actions（兼容老旧Action）
+  REPO_URL: https://github.com/ATTNT/immortalwrt-mt798x-6.6
+  REPO_BRANCH: openwrt-24.10-6.6
+  FEEDS_CONF: feeds.conf.default
+  CONFIG_FILE: .config
+  DIY_P1_SH: diy-part1.sh
+  DIY_P2_SH: diy-part2.sh
+  UPLOAD_FIRMWARE: true
+  UPLOAD_RELEASE: true
+  TZ: Asia/Shanghai
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # 失败时把源码树同步回个人仓库，便于本地/下一轮修正
+  FIXUP_REPO: ATTNT/immortalwrt-mt798x-6.6
+  FIXUP_BRANCH: openwrt-24.10-6.6
 
 jobs:
   build:
-    runs-on: ubuntu-22.04                             # 运行环境：Ubuntu 22.04
+    runs-on: ubuntu-22.04
     permissions:
-      contents: write                                 # 允许写入仓库内容（用于Release上传）
-      actions: write                                  # 允许删除workflow runs
+      contents: write
+      actions: write
     steps:
-    # ========== 步骤1: 检出仓库代码 ==========
     - name: Checkout
-      uses: actions/checkout@v6                       # 升级到v6，原生支持Node.js 24
+      uses: actions/checkout@v6
 
-    # ========== 步骤2: 初始化编译环境 ==========
     - name: Initialization environment
       env:
-        DEBIAN_FRONTEND: noninteractive               # 避免apt交互式提示
+        DEBIAN_FRONTEND: noninteractive
       run: |
-        # 清理系统冗余文件，释放磁盘空间（避免编译时空间不足）
         sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
         sudo docker image prune --all --force
-        # 更新apt软件源
         sudo apt update
-        # 安装编译ImmortalWrt（MT798x/6.6内核）所需的所有依赖包（比普通OpenWrt多clang/llvm等编译工具）
         sudo apt install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-        # 清理apt缓存，释放更多空间
         sudo apt autoremove --purge
         sudo apt clean
-        # 设置系统时区
         sudo timedatectl set-timezone "$TZ"
-        # 创建编译工作目录并授权（避免权限不足）
         sudo mkdir -p /workdir
         sudo chown $USER:$GROUPS /workdir
 
-    # ========== 步骤3: 克隆源码（支持分支自动回退） ==========
     - name: Clone source code
       working-directory: /workdir
       run: |
-        df -hT $PWD                                      # 检查磁盘空间
-        rm -rf openwrt                                   # 清理可能存在的旧目录
+        df -hT $PWD
+        rm -rf openwrt
         echo "尝试克隆分支: $REPO_BRANCH"
-        # 尝试克隆指定分支，若失败则自动获取默认分支
         if git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" openwrt 2>/dev/null; then
           echo "成功克隆分支 $REPO_BRANCH"
         else
           echo "分支 $REPO_BRANCH 不存在，获取默认分支..."
-          # 获取远程仓库的默认分支（HEAD指向的分支）
           DEFAULT_BRANCH=$(git ls-remote --symref "$REPO_URL" HEAD | \
                             awk '/^ref:/ {split($2, a, "/"); print a[3]}')
           if [ -z "$DEFAULT_BRANCH" ]; then
-            echo "无法获取默认分支，将尝试不带 -b 选项克隆（使用远程 HEAD）"
             git clone --depth 1 "$REPO_URL" openwrt
           else
             echo "默认分支: $DEFAULT_BRANCH"
             git clone --depth 1 --branch "$DEFAULT_BRANCH" "$REPO_URL" openwrt
           fi
         fi
-        # 检查克隆是否成功
         if [ ! -d openwrt ]; then
           echo "错误：克隆失败，请检查仓库地址或网络。"
           exit 1
         fi
-        ln -sf /workdir/openwrt $GITHUB_WORKSPACE/openwrt   # 创建工作空间下的软链接
+        ln -sf /workdir/openwrt $GITHUB_WORKSPACE/openwrt
 
-    # ========== 步骤4: 加载自定义feeds ==========
     - name: Load custom feeds
       run: |
-        # 如果存在本地feeds配置文件，则覆盖源码中的默认feeds.conf
         [ -e $FEEDS_CONF ] && mv $FEEDS_CONF openwrt/feeds.conf.default
-        chmod +x $DIY_P1_SH                             # 赋予执行权限
+        chmod +x $DIY_P1_SH
         cd openwrt
-        $GITHUB_WORKSPACE/$DIY_P1_SH                    # 执行自定义脚本1（例如添加第三方源）
+        $GITHUB_WORKSPACE/$DIY_P1_SH
 
-    # ========== 步骤5: 更新feeds ==========
     - name: Update feeds
-      run: cd openwrt && ./scripts/feeds update -a      # 更新所有feeds源
+      run: cd openwrt && ./scripts/feeds update -a
 
-    # ========== 步骤6: 安装feeds ==========
     - name: Install feeds
-      run: cd openwrt && ./scripts/feeds install -a     # 安装所有feeds软件包
+      run: cd openwrt && ./scripts/feeds install -a
 
-    # ========== 步骤7: 加载自定义配置 ==========
     - name: Load custom configuration
       run: |
-        # 如果存在files目录（自定义文件覆盖），则移动到openwrt目录
         [ -e files ] && mv files openwrt/files
-        # 如果存在.config文件，则覆盖到openwrt/.config
         [ -e $CONFIG_FILE ] && mv $CONFIG_FILE openwrt/.config
-        chmod +x $DIY_P2_SH                             # 赋予执行权限
+        chmod +x $DIY_P2_SH
         cd openwrt
-        $GITHUB_WORKSPACE/$DIY_P2_SH                    # 执行自定义脚本2（例如修改配置或添加补丁）
+        $GITHUB_WORKSPACE/$DIY_P2_SH
 
-    # ========== 步骤8: SSH调试（可选） ==========
-    - name: SSH connection to Actions
-      uses: P3TERX/ssh2actions@v1.0.0                   # 使用SSH连接工具（可手动调试）
-      if: (github.event.inputs.ssh == 'true' && github.event.inputs.ssh  != 'false') || contains(github.event.action, 'ssh')
+    # ============================================================
+    # 编译前可选 SSH（手动触发时勾选 ssh=true）
+    # ============================================================
+    - name: SSH connection to Actions (before build)
+      uses: P3TERX/ssh2actions@v1.0.0
+      if: github.event.inputs.ssh == 'true'
       env:
-        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}   # 用于通知（可选）
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
 
-    # ========== 步骤9: 下载软件包源码 ==========
     - name: Download package
       id: package
       run: |
         cd openwrt
-        make defconfig                                # 生成默认配置（确保feeds路径正确）
-        make download -j8                              # 并行下载所有需要的源码包
-        # 查找下载失败的小文件（小于1KB）并列出，然后删除以便重新下载
+        make defconfig
+        make download -j8 || make download -j1 || true
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
 
-    # ========== 步骤10: 编译固件 ==========
+    # ============================================================
+    # 编译：显式记录退出码，失败时不中断 job，
+    # 以便后续能自动开 SSH、同步源码树
+    # ============================================================
     - name: Compile the firmware
       id: compile
+      continue-on-error: true
       run: |
         cd openwrt
-        echo -e "$(nproc) thread compile"              # 显示CPU核心数
-        # 先尝试全核编译，失败则单核，再失败则单核带详细输出（V=s）
-        make -j$(nproc) || make -j1 || make -j1 V=s
-        echo "status=success" >> $GITHUB_OUTPUT        # 设置输出变量供后续步骤判断
-        # 从.config中提取设备名称（用于文件命名）
+        echo -e "$(nproc) thread compile"
+        set +e
+        make -j$(nproc) 2>&1 | tee /tmp/build.log
+        rc=${PIPESTATUS[0]}
+        if [ $rc -ne 0 ]; then
+          echo "全核编译失败(rc=$rc)，单核重试..."
+          make -j1 2>&1 | tee /tmp/build2.log
+          rc=${PIPESTATUS[0]}
+        fi
+        if [ $rc -ne 0 ]; then
+          echo "::error::编译失败 rc=$rc"
+          echo "status=failed" >> $GITHUB_OUTPUT
+          exit 0
+        fi
+        echo "status=success" >> $GITHUB_OUTPUT
         grep '^CONFIG_TARGET.*DEVICE.*=y' .config | sed -r 's/.*DEVICE_(.*)=y/\1/' > DEVICE_NAME
         [ -s DEVICE_NAME ] && echo "DEVICE_NAME=_$(cat DEVICE_NAME)" >> $GITHUB_ENV
-        echo "FILE_DATE=_$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV   # 时间戳
+        echo "FILE_DATE=_$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
 
-    # ========== 步骤11: 检查磁盘空间（用于调试） ==========
+    # ============================================================
+    # 失败处理 1：把 patch 后的源码树差异同步回个人仓库
+    # ============================================================
+    - name: Sync patched source tree back to repo on failure
+      if: steps.compile.outputs.status == 'failed'
+      env:
+        GH_TOKEN: ${{ secrets.FIXUP_TOKEN }}
+      run: |
+        cd openwrt
+        echo "== 收集编译错误 =="
+        { grep -nE "error:|Error [0-9]|ERROR:|No rule to make target|undefined reference|fatal error" \
+            /tmp/build.log /tmp/build2.log 2>/dev/null | head -80 ; } | tee /tmp/errors.txt || true
+        echo "== 已改动但未提交的文件（相对源码仓库）=="
+        git status --porcelain | head -100 | tee /tmp/changed.txt || true
+
+        # 只把 DIY 脚本产生的修改回传（package/mtk 与 image 定义），
+        # 避免把整个 build_dir 传上去
+        if [ -n "$GH_TOKEN" ]; then
+          echo "== 同步改动到 $FIXUP_REPO@$FIXUP_BRANCH =="
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A target/linux/mediatek package/mtk 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无改动需要同步"
+          else
+            git commit -m "ci: auto-fix from failed build ($(date +%F-%H%M))" || true
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${FIXUP_REPO}.git" \
+                     "HEAD:${FIXUP_BRANCH}" || echo "push 失败（token 权限不足或分支保护）"
+          fi
+        else
+          echo "未配置 FIXUP_TOKEN，跳过同步"
+        fi
+
+    # ============================================================
+    # 失败处理 2：自动开 SSH，等待人工/代理接入排查
+    # ============================================================
+    - name: SSH connection to Actions (on build failure)
+      if: steps.compile.outputs.status == 'failed' && github.event.inputs.ssh_on_failure != 'false'
+      uses: P3TERX/ssh2actions@v1.0.0
+      env:
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+
     - name: Check space usage
       if: (!cancelled())
       run: df -hT
 
-    # ========== 步骤12: 整理固件文件（只保留刷机文件） ==========
     - name: Organize files
       id: organize
-      if: env.UPLOAD_FIRMWARE == 'true' && !cancelled()
+      if: env.UPLOAD_FIRMWARE == 'true' && steps.compile.outputs.status == 'success' && !cancelled()
       run: |
         cd openwrt/bin/targets/*/*
-        # 删除不需要的文件夹和文件（如packages、元数据等）
         rm -rf packages
         rm -rf *.buildinfo
         rm -rf *.manifest
         rm -rf *.json
         rm -rf *bl2.bin
-        echo "FIRMWARE=$PWD" >> $GITHUB_ENV            # 将固件目录路径存入环境变量
+        echo "FIRMWARE=$PWD" >> $GITHUB_ENV
         echo "status=success" >> $GITHUB_OUTPUT
 
-    # ========== 步骤13: 上传整理后的固件目录（作为Artifact） ==========
     - name: Upload firmware directory
       uses: actions/upload-artifact@v4
       if: steps.organize.outputs.status == 'success' && !cancelled()
@@ -186,34 +222,47 @@ jobs:
         name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
         path: ${{ env.FIRMWARE }}
 
-    # ========== 步骤14: 生成Release标签和发布说明 ==========
+    - name: Upload build logs on failure
+      uses: actions/upload-artifact@v4
+      if: steps.compile.outputs.status == 'failed'
+      with:
+        name: build-logs-failed
+        path: |
+          /tmp/build.log
+          /tmp/build2.log
+          /tmp/errors.txt
+          /tmp/changed.txt
+
     - name: Generate release tag
       id: tag
-      if: env.UPLOAD_RELEASE == 'true' && !cancelled()
+      if: env.UPLOAD_RELEASE == 'true' && steps.compile.outputs.status == 'success' && !cancelled()
       run: |
-        echo "release_tag=$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT   # 用当前时间作为tag
+        echo "release_tag=$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
         touch release.txt
-        echo "immortalwrt24.10-6.6_nokia_ea0326gmp" >> release.txt      # 设备/固件标识
+        echo "immortalwrt24.10-6.6_nokia_ea0326gmp" >> release.txt
+        echo "MTK 闭源驱动 7.6.7.3 + mt7981-fw-20260601" >> release.txt
+        echo "硬件加速：HNAT/WHNAT/WARP/WED-RRO" >> release.txt
+        echo "硬件QOS：mtkhqos + eqos-mtk" >> release.txt
         echo "后台：192.168.6.1" >> release.txt
         echo "账号：root" >> release.txt
         echo "密码：无" >> release.txt
-        echo "编译源码：https://github.com/Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly" >> release.txt
+        echo "编译源码：https://github.com/ATTNT/immortalwrt-mt798x-6.6" >> release.txt
         echo "status=success" >> $GITHUB_OUTPUT
 
-    # ========== 步骤15: 上传固件到GitHub Release ==========
     - name: Upload firmware to release
-      uses: softprops/action-gh-release@v3              # 升级到v3，支持Node.js 24
+      uses: softprops/action-gh-release@v3
       if: steps.tag.outputs.status == 'success' && !cancelled()
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}       # 使用自动生成的token
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
         body_path: release.txt
-        files: ${{ env.FIRMWARE }}/*                    # 上传固件目录下的所有文件
+        files: ${{ env.FIRMWARE }}/*
 
-    # ========== 步骤16: 清理旧的工作流运行记录（仅保留最近3条） ==========
     - name: Delete workflow runs
       uses: GitRML/delete-workflow-runs@main
+      if: always()
+      continue-on-error: true
       with:
-        retain_days: 1                                  # 保留近1天的记录
-        keep_minimum_runs: 3                            # 至少保留3条
+        retain_days: 1
+        keep_minimum_runs: 3
