@@ -288,8 +288,11 @@ jobs:
         bash $GITHUB_WORKSPACE/pack-toolchain.sh
         TC_ZIP="/workdir/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
         if [ -s "$TC_ZIP" ]; then
+          # softprops/action-gh-release 用 glob 匹配文件，绝对路径不可靠；
+          # 复制到 workspace 后用相对路径上传。
+          cp "$TC_ZIP" "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
           echo "status=success" >> $GITHUB_OUTPUT
-          echo "path=$TC_ZIP" >> $GITHUB_OUTPUT
+          echo "path=toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" >> $GITHUB_OUTPUT
           echo "[pack] 就绪 $TC_ZIP ($(du -h "$TC_ZIP" | cut -f1))"
         else
           echo "[pack] zip 不存在，跳过上传"
