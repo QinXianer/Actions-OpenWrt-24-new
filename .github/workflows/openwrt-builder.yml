@@ -282,7 +282,7 @@ jobs:
     # ============================================================
     - name: Pack toolchain
       id: packtc
-      if: steps.compile.outputs.status == 'success' && !cancelled()
+      if: always() && !cancelled()
       run: |
         chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
         bash $GITHUB_WORKSPACE/pack-toolchain.sh
