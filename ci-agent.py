@@ -104,17 +104,24 @@ def analyze(errors, diff):
     text = errors + "\n" + diff
 
     # 规则 1：缺包 -> feeds install
-    miss_pkgs = re.findall(r"Package/([A-Za-z0-9_.+\-]+) is missing|Unable to package index", errors)
-    if miss_pkgs:
+    miss_pkgs = [p for p in re.findall(
+        r"Package/([A-Za-z0-9_.+\-]+) is missing", errors) if p]
+    if miss_pkgs or "Unable to package index" in errors:
         lines.append("echo '[fix] 重新安装 feeds'")
         lines.append("./scripts/feeds update -a")
         lines.append("./scripts/feeds install -a")
         added += 1
 
     # 规则 2：CONFIG_ 符号无效 -> 关闭该符号
-    bad_syms = re.findall(r"WARNING:.*CONFIG_[A-Z0-9_]+.*not found|unknown symbol[:\s]+(CONFIG_[A-Z0-9_]+)", errors)
-    for s in set(bad_syms):
-        lines.append("sed -i 's/^%s=y$/# %s is not set/' .config" % (s, s))
+    # 只在"not found / unknown symbol / invalid / unmet"上下文里提取，
+    # 避免误伤仅出现在编译命令行里的正常 CONFIG_ 符号。
+    bad_syms = set()
+    for l in errors.splitlines():
+        if re.search(r"not found|unknown|invalid|unmet|no rule to make target", l, re.I):
+            bad_syms.update(re.findall(r"(CONFIG_[A-Z][A-Z0-9_]+)", l))
+    bad_syms = {s for s in bad_syms if len(s) > 8}
+    for s in sorted(bad_syms):
+        lines.append("sed -i 's/^%s=.*$/# %s is not set/' .config" % (s, s))
         added += 1
 
     # 规则 3：make 目标找不到 -> 常见路径修正
@@ -131,8 +138,11 @@ def analyze(errors, diff):
     for h in sorted(set(hdrs)):
         lines.append("echo '[fix] 头文件缺失 %s' " % h)
         if "linux/" in h and "unaligned" in h:
-            lines.append("sed -i 's|#include <linux/unaligned.h>|#include <asm/unaligned.h>|' " 
-                         "package/mtk/drivers/mt_wifi/src/mt_wifi/include/os/rt_linux.h || true")
+            # 7.6.7.3 是 tarball 模式，源码在 build_dir，不在仓库 src/ 下
+            lines.append("sed -i 's|#include <linux/unaligned.h>|#include <asm/unaligned.h>|' "
+                         "/workdir/openwrt/build_dir/target-aarch64_cortex-a53_musl/linux-mediatek_filogic/mt_wifi/mt_wifi/include/os/rt_linux.h 2>/dev/null || true")
+            lines.append("sed -i 's|#include <linux/unaligned.h>|#include <asm/unaligned.h>|' "
+                         "$(find /workdir/openwrt/build_dir -path '*mt_wifi/include/os/rt_linux.h' -print -quit) 2>/dev/null || true")
         added += 1
 
     # 规则 5：undefined reference -> 关闭冲突或补依赖
