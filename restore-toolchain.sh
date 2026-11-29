@@ -30,9 +30,12 @@ try:
     d=json.load(sys.stdin)
     for a in d.get("assets",[]):
         if a["name"]=="toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip":
-            print(a["browser_download_url"]); break
+            print(a["browser_download_url"] + " " + str(a["id"])); break
 except Exception: pass' 2>/dev/null)
 fi
+
+ASSET_ID=$(echo "$ASSET_URL" | awk '{print $2}')
+ASSET_URL=$(echo "$ASSET_URL" | awk '{print $1}')
 
 if [ -z "$ASSET_URL" ]; then
   echo "[restore] 未找到工具链缓存（首次构建），走正常编译"
@@ -41,7 +44,9 @@ fi
 
 echo "[restore] 下载: $ASSET_URL"
 mkdir -p /workdir
-curl -fsSL --max-time 900 -H "Authorization: Bearer $GH" "$ASSET_URL" -o "/workdir/$ASSET"
+curl -fsSL --max-time 900 -H "Accept: application/octet-stream" "$ASSET_URL" -o "/workdir/$ASSET" || \
+  curl -fsSL --max-time 900 -H "Authorization: Bearer $GH" -H "Accept: application/octet-stream" \
+    "https://api.github.com/repos/${REPO}/releases/assets/${ASSET_ID}" -o "/workdir/$ASSET"
 if [ $? -ne 0 ] || [ ! -s "/workdir/$ASSET" ]; then
   echo "[restore] 下载失败，走正常编译"
   rm -f "/workdir/$ASSET"
