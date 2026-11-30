@@ -33,16 +33,47 @@ fi
 echo "[pack] 打包 ${#DIRS[@]} 个目录:"
 printf '        %s\n' "${DIRS[@]}"
 
-# 验证编译器（清理前，用 staging_dir 的成品）
+# ===== 严格验证：工具链必须真实完整可用才允许打包上传（锁定门槛）=====
+# 只查 --version 不够：残缺工具链（缺 libc/头文件/binutils）也能报版本。
+# 这里做真编译 + 链接 + binutils + libc 头文件全检，全过才写 lock 标记。
+echo "[pack] 严格验证工具链完整性（锁定门槛）..."
+VERIFY_FAIL=0
 GCC=$(find staging_dir/toolchain-* -name '*-gcc' -type f 2>/dev/null | head -1)
-if [ -z "$GCC" ]; then
-  echo "[pack] !! staging_dir 中未找到交叉编译器，放弃打包"
+GXX=$(find staging_dir/toolchain-* -name '*-g++' -type f 2>/dev/null | head -1)
+if [ -z "$GCC" ] || [ ! -x "$GCC" ]; then
+  echo "[pack] !! 未找到可执行的交叉 gcc，拒绝打包"; VERIFY_FAIL=1
+fi
+if [ -z "$GXX" ] || [ ! -x "$GXX" ]; then
+  echo "[pack] !! 未找到可执行的交叉 g++，拒绝打包"; VERIFY_FAIL=1
+fi
+if [ "$VERIFY_FAIL" -eq 0 ]; then
+  echo 'int main(void){return 0;}' > /tmp/.tc-test.c
+  if ! "$GCC" -o /tmp/.tc-test-c /tmp/.tc-test.c >/tmp/.tc-test-c.log 2>&1; then
+    echo "[pack] !! 交叉 gcc 无法编译+链接 C 程序:"; tail -8 /tmp/.tc-test-c.log; VERIFY_FAIL=1
+  fi
+  echo 'int main(){return 0;}' > /tmp/.tc-test.cpp
+  if ! "$GXX" -o /tmp/.tc-test-cpp /tmp/.tc-test.cpp >/tmp/.tc-test-cpp.log 2>&1; then
+    echo "[pack] !! 交叉 g++ 无法编译+链接 C++ 程序:"; tail -8 /tmp/.tc-test-cpp.log; VERIFY_FAIL=1
+  fi
+fi
+# binutils 关键工具齐全性
+for t in ar as ld strip ranlib nm; do
+  if ! find staging_dir/toolchain-* -name "*-${t}" -type f 2>/dev/null | grep -q .; then
+    echo "[pack] !! 缺少 binutils 工具: $t"; VERIFY_FAIL=1
+  fi
+done
+# libc 头文件就绪
+if ! find staging_dir/toolchain-* -name 'stdio.h' 2>/dev/null | grep -q .; then
+  echo "[pack] !! 未找到 libc 头文件 stdio.h"; VERIFY_FAIL=1
+fi
+rm -f /tmp/.tc-test.c /tmp/.tc-test.cpp /tmp/.tc-test-c /tmp/.tc-test-cpp /tmp/.tc-test-c.log /tmp/.tc-test-cpp.log
+if [ "$VERIFY_FAIL" -ne 0 ]; then
+  echo "[pack] !! 工具链完整性验证失败，拒绝上传（宁可不传，也不传残缺工具链）"
+  rm -f /tmp/toolchain_locked
   exit 1
 fi
-if ! "$GCC" --version >/dev/null 2>&1; then
-  echo "[pack] !! 编译器不可执行，放弃打包"
-  exit 1
-fi
+echo "[pack] 工具链锁定成功：gcc/g++ 编译链接通过、binutils 齐全、libc 就绪"
+echo "locked at $(date -u +%FT%TZ)" > /tmp/toolchain_locked
 echo "[pack] 编译器样本: $GCC"
 
 # ===== 瘦身 build_dir：只保留 stamp/控制文件 =====

@@ -147,13 +147,18 @@ jobs:
       if: (env.UPLOAD_TOOLCHAIN == 'true' || inputs.upload_toolchain == true) && !cancelled()
       run: |
         echo "[pack] 工具链上传已开启（解耦模式，不等待固件编译）..."
+        rm -f /tmp/toolchain_locked /tmp/toolchain_part_count
         chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
         bash $GITHUB_WORKSPACE/pack-toolchain.sh
         PACK_RC=$?
-        if [ $PACK_RC -ne 0 ]; then
-          echo "::warning::工具链打包失败 rc=$PACK_RC（不影响固件编译）"
+        # 锁定门槛：只有 pack 脚本真编译+链接全流程通过并写下 lock 标记才允许上传。
+        # 残缺工具链绝不上报成功，也绝不上传——宁可不传，也不污染缓存。
+        if [ $PACK_RC -ne 0 ] || [ ! -f /tmp/toolchain_locked ]; then
+          echo "::warning::工具链未通过完整性锁定，跳过上传 rc=$PACK_RC（不影响固件编译）"
+          rm -f /workdir/toolchain-part-* /tmp/toolchain_locked /tmp/toolchain_part_count
           exit 0
         fi
+        echo "[pack] 工具链锁定标记已确认: $(cat /tmp/toolchain_locked)"
         PARTS=$(ls /workdir/toolchain-part-* 2>/dev/null | wc -l)
         if [ "$PARTS" -lt 1 ]; then
           echo "::warning::未生成任何工具链分卷（可能首次构建无缓存），跳过上传"
