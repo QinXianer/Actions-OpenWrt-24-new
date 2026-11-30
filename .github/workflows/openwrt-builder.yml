@@ -23,7 +23,7 @@ on:
         required: false
         default: 'false'
       upload_toolchain:
-        description: '打包并上传工具链到 Release（默认关闭；工具链已存在时不用传）'
+        description: '编译成功后上传成品工具链到 Release（与"是否使用成品"独立；失败不影响编译）'
         required: false
         default: 'false'
         type: boolean
@@ -137,9 +137,14 @@ jobs:
     # 恢复工具链缓存：命中则从 Release 下载解压，跳过工具链重编
     # ============================================================
     - name: Restore toolchain cache
+      id: restoretc
+      # 使用成品工具链是「可选加速」，无论它成功/失败/跳过都不能阻塞编译。
+      # 脚本内部已把所有失败分支做成 exit 0 + 回退全新编译，这里是 workflow 层双保险。
+      continue-on-error: true
       env:
         USE_CACHED_TOOLCHAIN: ${{ inputs.use_cached_toolchain }}
       run: |
+        set +e
         if [ "$USE_CACHED_TOOLCHAIN" = "false" ]; then
           echo "[restore] 用户选择【不使用成品工具链】，跳过缓存恢复，本次全新编译工具链"
           exit 0
@@ -147,58 +152,6 @@ jobs:
         echo "[restore] 使用成品工具链缓存（未勾选时不执行本步骤）"
         chmod +x $GITHUB_WORKSPACE/restore-toolchain.sh
         GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" bash $GITHUB_WORKSPACE/restore-toolchain.sh
-
-    # ============================================================
-    # 重传模式：restore 完成后工具链已完整可用（编译器/软链/stamp 都就绪），
-    # 直接打包上传，与固件编译彻底解耦——任何 package 偶发失败
-    # （conninfra/libusb/wpad...）都不再阻塞工具链重传。
-    # 所有失败分支 exit 0，保证不影响后续固件编译步骤。
-    # ============================================================
-    - name: Pack and upload toolchain (decoupled)
-      id: packtc
-      if: (env.UPLOAD_TOOLCHAIN == 'true' || inputs.upload_toolchain == true) && !cancelled()
-      run: |
-        echo "[pack] 工具链上传已开启（解耦模式，不等待固件编译）..."
-        rm -f /tmp/toolchain_locked /tmp/toolchain_part_count
-        chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
-        bash $GITHUB_WORKSPACE/pack-toolchain.sh
-        PACK_RC=$?
-        # 锁定门槛：只有 pack 脚本真编译+链接全流程通过并写下 lock 标记才允许上传。
-        # 残缺工具链绝不上报成功，也绝不上传——宁可不传，也不污染缓存。
-        if [ $PACK_RC -ne 0 ] || [ ! -f /tmp/toolchain_locked ]; then
-          echo "::warning::工具链未通过完整性锁定，跳过上传 rc=$PACK_RC（不影响固件编译）"
-          rm -f /workdir/toolchain-part-* /tmp/toolchain_locked /tmp/toolchain_part_count
-          exit 0
-        fi
-        echo "[pack] 工具链锁定标记已确认: $(cat /tmp/toolchain_locked)"
-        PARTS=$(ls /workdir/toolchain-part-* 2>/dev/null | wc -l)
-        if [ "$PARTS" -lt 1 ]; then
-          echo "::warning::未生成任何工具链分卷（可能首次构建无缓存），跳过上传"
-          exit 0
-        fi
-        echo "[pack] 待上传分卷数: $PARTS"
-        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain (split parts)"
-        # 删除旧的单文件大包，避免 Release 里残留 7.4G asset
-        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release delete-asset toolchain \
-          "toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" -y 2>/dev/null || true
-        UPLOAD_OK=1
-        for f in /workdir/toolchain-part-*; do
-          [ -f "$f" ] || continue
-          SZ=$(stat -c%s "$f")
-          if [ "$SZ" -ge 2147483648 ]; then
-            echo "::error::分卷 $(basename "$f") 超过 2GiB"
-            UPLOAD_OK=0; continue
-          fi
-          echo "[pack] 上传 $(basename "$f") ($(du -h "$f" | cut -f1))"
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain "$f" --clobber || UPLOAD_OK=0
-        done
-        if [ "$UPLOAD_OK" -eq 1 ]; then
-          echo "[pack] gh 分卷上传全部成功"
-        else
-          echo "::warning::工具链分卷上传失败（不影响固件编译）"
-        fi
-        exit 0
 
     - name: Download package
       id: package
@@ -349,9 +302,56 @@ jobs:
         files: ${{ env.FIRMWARE }}/*
 
     # ============================================================
-    # 打包交叉工具链并发布到 Release（tag: toolchain），
-    # 供后续构建复用，避免每次重编工具链（可省 30-60 分钟）
-    # 工具链打包上传已前移到 restore 之后（解耦模式），此处不再重复上传。
+    # 打包交叉工具链并发布到 Release（tag: toolchain），供后续构建复用。
+    # 必须在编译成功之后执行：上传的是本次（编译出来的 / 缓存恢复的）工具链。
+    # 独立于「是否使用成品工具链」开关——全新编译也能上传新编的工具链。
+    # 依赖编译成功；打包/上传的任何失败都不影响已完成的固件编译与发布。
+    # ============================================================
+    - name: Pack and upload toolchain (after successful build)
+      id: packtc
+      if: steps.compile.outputs.status == 'success' && (env.UPLOAD_TOOLCHAIN == 'true' || inputs.upload_toolchain == true) && !cancelled()
+      continue-on-error: true
+      run: |
+        set +e
+        echo "[pack] 编译成功，开始打包并上传成品工具链..."
+        rm -f /tmp/toolchain_locked /tmp/toolchain_part_count
+        chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
+        bash $GITHUB_WORKSPACE/pack-toolchain.sh
+        PACK_RC=$?
+        # 锁定门槛：只有 pack 脚本真编译+链接全流程通过并写下 lock 标记才允许上传。
+        if [ $PACK_RC -ne 0 ] || [ ! -f /tmp/toolchain_locked ]; then
+          echo "::warning::工具链未通过完整性锁定，跳过上传 rc=$PACK_RC"
+          rm -f /workdir/toolchain-part-* /tmp/toolchain_locked /tmp/toolchain_part_count
+          exit 0
+        fi
+        echo "[pack] 工具链锁定标记已确认: $(cat /tmp/toolchain_locked)"
+        PARTS=$(ls /workdir/toolchain-part-* 2>/dev/null | wc -l)
+        if [ "$PARTS" -lt 1 ]; then
+          echo "::warning::未生成任何工具链分卷，跳过上传"
+          exit 0
+        fi
+        echo "[pack] 待上传分卷数: $PARTS"
+        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain (split parts)"
+        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release delete-asset toolchain \
+          "toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" -y 2>/dev/null || true
+        UPLOAD_OK=1
+        for f in /workdir/toolchain-part-*; do
+          [ -f "$f" ] || continue
+          SZ=$(stat -c%s "$f")
+          if [ "$SZ" -ge 2147483648 ]; then
+            echo "::error::分卷 $(basename "$f") 超过 2GiB"
+            UPLOAD_OK=0; continue
+          fi
+          echo "[pack] 上传 $(basename "$f") ($(du -h "$f" | cut -f1))"
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain "$f" --clobber || UPLOAD_OK=0
+        done
+        if [ "$UPLOAD_OK" -eq 1 ]; then
+          echo "[pack] gh 分卷上传全部成功"
+        else
+          echo "::warning::工具链分卷上传失败"
+        fi
+        exit 0
 
     - name: Delete workflow runs
       uses: GitRML/delete-workflow-runs@main
