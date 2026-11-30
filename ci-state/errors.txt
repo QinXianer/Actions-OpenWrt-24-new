@@ -1,0 +1,69 @@
+# Round 1  make exit=2  Mon Nov 30 20:40:51 UTC 2026
+
+## 错误行
+69:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 1
+78:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 1
+
+## Makefile 相关
+
+## 最后 60 行
+ make[3] -C tools/zlib compile
+ make[3] -C tools/cpio compile
+ make[3] -C tools/lzma compile
+ make[3] -C tools/make-ext4fs compile
+ make[3] -C tools/mtools compile
+ make[3] -C tools/patch-image compile
+ make[3] -C tools/squashfs4 compile
+ make[3] -C tools/sstrip compile
+ make[3] -C tools/zip compile
+ make[3] -C tools/autoconf compile
+ make[3] -C tools/meson compile
+ make[3] -C tools/pkgconf compile
+ make[3] -C tools/missing-macros compile
+ make[3] -C tools/libressl compile
+ make[3] -C tools/automake compile
+ make[3] -C tools/libtool compile
+ make[3] -C tools/dosfstools compile
+ make[3] -C tools/flex compile
+ make[3] -C tools/fakeroot compile
+ make[3] -C tools/elfutils compile
+ make[3] -C tools/gengetopt compile
+ make[3] -C tools/mklibs compile
+ make[3] -C tools/patchelf compile
+ make[3] -C tools/gmp compile
+ make[3] -C tools/bison compile
+ make[3] -C tools/cmake compile
+ make[3] -C tools/bc compile
+ make[3] -C tools/util-linux compile
+ make[3] -C tools/findutils compile
+ make[3] -C tools/mkimage compile
+ make[3] -C tools/mpfr compile
+ make[3] -C tools/e2fsprogs compile
+ make[3] -C tools/mtd-utils compile
+ make[3] -C tools/padjffs2 compile
+ make[3] -C tools/quilt compile
+ make[3] -C tools/mpc compile
+ make[3] -C tools/firmware-utils compile
+ make[2] toolchain/compile
+ make[3] -C toolchain/fortify-headers compile
+ make[3] -C toolchain/binutils compile
+ make[3] -C toolchain/gdb compile
+ make[3] -C toolchain/nasm compile
+ make[3] -C toolchain/gcc/initial compile
+ make[3] -C toolchain/kernel-headers compile
+ make[3] -C toolchain/musl compile
+ make[3] -C toolchain/gcc/final compile
+ make[2] target/compile
+ make[3] -C target/linux compile
+    ERROR: target/linux failed to build.
+make -r world: build failed. Please re-run make with -j1 V=s or V=sc for a higher verbosity level to see what's going on
+make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 1
+make[2]: Entering directory '/workdir/openwrt/scripts/config'
+make[2]: 'conf' is up to date.
+make[2]: Leaving directory '/workdir/openwrt/scripts/config'
+ make[1] world
+ make[2] target/compile
+ make[3] -C target/linux compile
+    ERROR: target/linux failed to build.
+make -r world: build failed. Please re-run make with -j1 V=s or V=sc for a higher verbosity level to see what's going on
+make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 1

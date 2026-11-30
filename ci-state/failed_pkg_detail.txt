@@ -1,0 +1,74 @@
+## 失败包单核 V=s 重编（真实错误）  round 1
+===== target/linux/compile =====
+make[2]: Entering directory '/workdir/openwrt/scripts/config'
+make[2]: 'conf' is up to date.
+make[2]: Leaving directory '/workdir/openwrt/scripts/config'
+make[1]: Entering directory '/workdir/openwrt'
++ mkdir -p /workdir/openwrt/staging_dir/target-x86_64_musl
++ cd /workdir/openwrt/staging_dir/target-x86_64_musl
++ mkdir -p bin lib stamp usr/include usr/lib
+mkdir -p /workdir/openwrt/build_dir/target-x86_64_musl/stamp
+touch /workdir/openwrt/staging_dir/target-x86_64_musl/.prepared
+make[2]: Entering directory '/workdir/openwrt/target/linux'
+make[3]: Entering directory '/workdir/openwrt/target/linux/x86'
+rm -f /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/localversion
+/workdir/openwrt/scripts/kconfig.pl  + + /workdir/openwrt/target/linux/generic/config-6.6 /workdir/openwrt/target/linux/x86/config-6.6 /workdir/openwrt/target/linux/x86/64/config-6.6 > /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
+awk '/^(#[[:space:]]+)?CONFIG_KERNEL/{sub("CONFIG_KERNEL_","CONFIG_");print}' /workdir/openwrt/.config >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
+echo "# CONFIG_KALLSYMS_EXTRA_PASS is not set" >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
+echo "# CONFIG_KALLSYMS_ALL is not set" >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
+echo "CONFIG_KALLSYMS_UNCOMPRESSED=y" >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
+/workdir/openwrt/scripts/package-metadata.pl kconfig /workdir/openwrt/tmp/.packageinfo /workdir/openwrt/.config 6.6 > /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.override
+/workdir/openwrt/scripts/kconfig.pl 'm+' '+' /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target /dev/null /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.override > /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set
+mv /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.old
+grep -v INITRAMFS /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.old > /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set
+echo 'CONFIG_INITRAMFS_SOURCE=""' >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set
+echo '# CONFIG_INITRAMFS_FORCE is not set' >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set
+echo "# CONFIG_INITRAMFS_PRESERVE_MTIME is not set" >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set
+rm -rf /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/modules
+cmp -s /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.prev || { cp /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config; cp /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.prev; }
+export MAKEFLAGS= ; [ -d /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/user_headers ] || make -C /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133 KCFLAGS="-fmacro-prefix-map=/workdir/openwrt/build_dir/target-x86_64_musl=target-x86_64_musl -fno-caller-saves " HOSTCFLAGS="-O2 -I/workdir/openwrt/staging_dir/host/include  -Wall -Wmissing-prototypes -Wstrict-prototypes" CROSS_COMPILE="x86_64-openwrt-linux-musl-" ARCH="x86" KBUILD_HAVE_NLS=no KBUILD_BUILD_USER="" KBUILD_BUILD_HOST="" KBUILD_BUILD_TIMESTAMP="Mon Nov 30 13:05:57 2026" KBUILD_BUILD_VERSION="0" KBUILD_HOSTLDFLAGS="-L/workdir/openwrt/staging_dir/host/lib" CONFIG_SHELL="bash" V=''  cmd_syscalls=  CC="x86_64-openwrt-linux-musl-gcc" KERNELRELEASE=6.6.133  INSTALL_HDR_PATH=/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/user_headers headers_install
+grep '=[ym]' /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.set | LC_ALL=C sort | /workdir/openwrt/staging_dir/host/bin/mkhash md5 > /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.vermagic
+touch /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.configured
+rm -f /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/vmlinux /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/System.map
+make -C /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133 KCFLAGS="-fmacro-prefix-map=/workdir/openwrt/build_dir/target-x86_64_musl=target-x86_64_musl -fno-caller-saves " HOSTCFLAGS="-O2 -I/workdir/openwrt/staging_dir/host/include  -Wall -Wmissing-prototypes -Wstrict-prototypes" CROSS_COMPILE="x86_64-openwrt-linux-musl-" ARCH="x86" KBUILD_HAVE_NLS=no KBUILD_BUILD_USER="" KBUILD_BUILD_HOST="" KBUILD_BUILD_TIMESTAMP="Mon Nov 30 13:05:57 2026" KBUILD_BUILD_VERSION="0" KBUILD_HOSTLDFLAGS="-L/workdir/openwrt/staging_dir/host/lib" CONFIG_SHELL="bash" V=''  cmd_syscalls=  CC="x86_64-openwrt-linux-musl-gcc" KERNELRELEASE=6.6.133 bzImage modules
+make[4]: Entering directory '/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133'
+  SYNC    include/config/auto.conf.cmd
+.config:1182:warning: override: CPU_FREQ_DEFAULT_GOV_SCHEDUTIL changes choice state
+.config:3947:warning: override: M686 changes choice state
+*
+* Restart config...
+*
+*
+* Mitigations for CPU vulnerabilities
+*
+Mitigations for CPU vulnerabilities (CPU_MITIGATIONS) [Y/n/?] y
+  Remove the kernel mapping in user mode (PAGE_TABLE_ISOLATION) [Y/n/?] y
+  Avoid speculative indirect branches in kernel (RETPOLINE) [Y/n/?] y
+    Enable return-thunks (RETHUNK) [Y/n/?] y
+      Enable UNRET on kernel entry (CPU_UNRET_ENTRY) [Y/n/?] y
+  Mitigate RSB underflow with call depth tracking (CALL_DEPTH_TRACKING) [Y/n/?] y
+    Enable call thunks and call depth tracking debugging (CALL_THUNKS_DEBUG) [N/y/?] n
+  Enable IBPB on kernel entry (CPU_IBPB_ENTRY) [Y/n/?] y
+  Enable IBRS on kernel entry (CPU_IBRS_ENTRY) [Y/n/?] y
+  Mitigate speculative RAS overflow on AMD (CPU_SRSO) [Y/n/?] y
+  Mitigate Straight-Line-Speculation (SLS) [Y/n/?] y
+  Force GDS Mitigation (GDS_FORCE_MITIGATION) [N/y/?] n
+  RFDS Mitigation (MITIGATION_RFDS) [Y/n/?] y
+  Mitigate Spectre-BHB (Branch History Injection) (MITIGATION_SPECTRE_BHI) [Y/n/?] y
+  Enable Indirect Target Selection mitigation (MITIGATION_ITS) [Y/n/?] y
+  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[7]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+make[6]: *** [Makefile:697: syncconfig] Error 2
+/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:775: include/config/auto.conf.cmd: No such file or directory
+make[5]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
+make[4]: *** [Makefile:234: __sub-make] Error 2
+make[4]: Leaving directory '/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133'
+make[3]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
+make[3]: Leaving directory '/workdir/openwrt/target/linux/x86'
+make[2]: *** [Makefile:12: compile] Error 2
+make[2]: Leaving directory '/workdir/openwrt/target/linux'
+time: target/linux/compile#0.67#0.27#0.94
+    ERROR: target/linux failed to build.
+make[1]: *** [target/Makefile:32: target/linux/compile] Error 1
+make[1]: Leaving directory '/workdir/openwrt'
+make: *** [/workdir/openwrt/include/toplevel.mk:233: target/linux/compile] Error 2
+===== end target/linux =====
