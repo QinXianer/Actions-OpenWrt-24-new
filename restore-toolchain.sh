@@ -109,6 +109,18 @@ else
 fi
 rm -f /tmp/.restore-gcc-test
 
+# ===== 刷新 stamp 时间戳（关键：防止 make 全量重编工具链）=====
+# workflow 每次都 rm -rf openwrt && git clone，源码文件 mtime 是「本次 clone 时间」；
+# 而缓存包里的 stamp 是「上次打包时间」，必然比源码旧。OpenWrt 的 make 据此判定
+# 工具链过期，于是把 tools/* 和 toolchain/* 全部重编一遍——既浪费 40+ 分钟，
+# 又会让 binutils 等在本就受限的 runner 上重编失败（本次就是这样挂的）。
+# 把 build_dir / staging_dir 里所有 stamp 刷新为当前时间，让 make 认为工具链
+# 已是最新，直接复用 staging_dir 里完整的交叉编译器成品，跳过工具链重编。
+echo "[restore] 刷新 stamp 时间戳，避免工具链全量重编..."
+find build_dir staging_dir \
+  \( -name 'stamp-*' -o -name '*.stamp' -o -name '.built' -o -name '*.built' \) \
+  -exec touch {} + 2>/dev/null || true
+
 # 功能性验证
 GCC=$(find staging_dir/toolchain-* -name '*-gcc' -type f 2>/dev/null | head -1)
 if [ -z "$GCC" ] || ! "$GCC" --version >/dev/null 2>&1; then
