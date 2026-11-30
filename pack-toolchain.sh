@@ -76,8 +76,11 @@ for d in \
 done
 
 # ===== 打包（默认 deflate）=====
+# 关键：必须用 -y 保留符号链接。staging_dir/host/bin/gcc|g++ 是指向系统
+# 编译器的符号链接；若不加 -y，zip 会解引用成固化 ELF 副本，在新 runner
+# 上 gcc 驱动找不到 cc1 等配套组件，导致 prereq 的 working-gcc 检查失败。
 rm -f "$OUT" "$PREFIX"*
-zip -r -q "$OUT" "${DIRS[@]}"
+zip -ry -q "$OUT" "${DIRS[@]}"
 if [ $? -ne 0 ] || [ ! -s "$OUT" ]; then
   echo "[pack] !! 打包失败"
   exit 1

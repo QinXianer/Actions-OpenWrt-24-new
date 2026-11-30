@@ -82,6 +82,33 @@ if [ $UNZIP_RC -ne 0 ]; then
   rm -f "/workdir/$ASSET" "$PREFIX"*; exit 0
 fi
 
+# ===== 修复 host 编译器符号链接（关键）=====
+# pack-toolchain.sh 用 zip -r 打包时未加 -y，符号链接被解引用成普通文件副本。
+# staging_dir/host/bin/gcc|g++ 原本是指向系统编译器的符号链接，解引用后
+# 变成固化的 gcc ELF；解压到新 runner 后 gcc 驱动按自身路径找不到 cc1 等
+# 配套组件，导致 prereq 的 working-gcc/working-g++ 检查失败：
+#   "Please reinstall the GNU C Compiler (8 or later) - it appears to be broken"
+# 这里删除固化副本，重建指向当前系统编译器的符号链接，让 prereq 通过。
+echo "[restore] 重建 host 编译器符号链接..."
+for t in gcc g++; do
+  sysbin=$(command -v "$t" 2>/dev/null || true)
+  if [ -n "$sysbin" ]; then
+    rm -f "staging_dir/host/bin/$t"
+    ln -sf "$sysbin" "staging_dir/host/bin/$t"
+    echo "[restore]   $t -> $sysbin"
+  fi
+done
+# 清掉旧的 prereq 标记，强制重新做依赖检查
+rm -f staging_dir/host/.prereq-build
+# 自检：host gcc 能编译一个最小 C 程序
+if echo 'int main(void){return 0;}' | \
+   staging_dir/host/bin/gcc -x c -o /tmp/.restore-gcc-test - >/dev/null 2>&1; then
+  echo "[restore] host gcc 自检通过"
+else
+  echo "[restore] 警告: host gcc 自检未通过，prereq 将尝试自动重建链接"
+fi
+rm -f /tmp/.restore-gcc-test
+
 # 功能性验证
 GCC=$(find staging_dir/toolchain-* -name '*-gcc' -type f 2>/dev/null | head -1)
 if [ -z "$GCC" ] || ! "$GCC" --version >/dev/null 2>&1; then
