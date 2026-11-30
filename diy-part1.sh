@@ -18,9 +18,16 @@
 #echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
 
 # ===== 挂第三方源 =====
-echo 'src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages' >>feeds.conf.default
-echo 'src-git passwall2 https://github.com/xiaorouji/openwrt-passwall2' >>feeds.conf.default
-echo 'src-git openclash https://github.com/vernesong/OpenClash' >>feeds.conf.default
+echo 'src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages' >>feeds.conf.default
+echo 'src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2' >>feeds.conf.default
 echo 'src-git quickstart https://github.com/linkease/luci-app-quickstart' >>feeds.conf.default
 echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon' >>feeds.conf.default
 echo 'src-git mosdns https://github.com/sbwml/luci-app-mosdns' >>feeds.conf.default
+
+# OpenClash 不是标准 feed（仓库 51GB 含大量 release 资产），sparse clone 只取 package 目录
+git clone --depth 1 --filter=blob:none --sparse https://github.com/vernesong/OpenClash.git /tmp/openclash 2>/dev/null
+if [ -d /tmp/openclash ]; then
+  cd /tmp/openclash && git sparse-checkout set package/luci-app-openclash 2>/dev/null
+  cp -r /tmp/openclash/package/luci-app-openclash package/ 2>/dev/null
+  rm -rf /tmp/openclash
+fi
