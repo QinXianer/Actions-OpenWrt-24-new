@@ -27,6 +27,11 @@ on:
         required: false
         default: 'false'
         type: boolean
+      use_cached_toolchain:
+        description: '使用成品工具链缓存（勾选=下载缓存跳过工具链编译，快；不勾=全新编译，慢但干净）'
+        required: false
+        default: true
+        type: boolean
 
 env:
   REPO_URL: https://github.com/ATTNT/immortalwrt-mt798x-6.6
@@ -132,7 +137,14 @@ jobs:
     # 恢复工具链缓存：命中则从 Release 下载解压，跳过工具链重编
     # ============================================================
     - name: Restore toolchain cache
+      env:
+        USE_CACHED_TOOLCHAIN: ${{ inputs.use_cached_toolchain }}
       run: |
+        if [ "$USE_CACHED_TOOLCHAIN" = "false" ]; then
+          echo "[restore] 用户选择【不使用成品工具链】，跳过缓存恢复，本次全新编译工具链"
+          exit 0
+        fi
+        echo "[restore] 使用成品工具链缓存（未勾选时不执行本步骤）"
         chmod +x $GITHUB_WORKSPACE/restore-toolchain.sh
         GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" bash $GITHUB_WORKSPACE/restore-toolchain.sh
 
