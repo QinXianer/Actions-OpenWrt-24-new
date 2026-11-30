@@ -113,13 +113,17 @@ rm -f /tmp/.restore-gcc-test
 # workflow 每次都 rm -rf openwrt && git clone，源码文件 mtime 是「本次 clone 时间」；
 # 而缓存包里的 stamp 是「上次打包时间」，必然比源码旧。OpenWrt 的 make 据此判定
 # 工具链过期，于是把 tools/* 和 toolchain/* 全部重编一遍——既浪费 40+ 分钟，
-# 又会让 binutils 等在本就受限的 runner 上重编失败（本次就是这样挂的）。
-# 把 build_dir / staging_dir 里所有 stamp 刷新为当前时间，让 make 认为工具链
-# 已是最新，直接复用 staging_dir 里完整的交叉编译器成品，跳过工具链重编。
-echo "[restore] 刷新 stamp 时间戳，避免工具链全量重编..."
-find build_dir staging_dir \
-  \( -name 'stamp-*' -o -name '*.stamp' -o -name '.built' -o -name '*.built' \) \
-  -exec touch {} + 2>/dev/null || true
+# 又会让 binutils / conninfra 等在本就受限的 runner 上重编失败。
+#
+# 关键教训（v2）：只 touch stamp-*/*.stamp/.built 不够！include/host-build.mk 里
+# host 工具的判定链是 .prepared<md5> -> .configured -> .built -> stamp/.<name>_installed，
+# 漏掉 .prepared* /.configured / *.installed 任何一种，对应的 host 工具就会逐个重编
+# （现象：make[3] -C tools/zstd|sed|tar|... compile 一个个打印）。toolchain 侧还有
+# staging_dir/toolchain-*/info.mk / stamp/.ver_check 等。
+# 因此这里把恢复出来的 build_dir + staging_dir 下【所有文件】mtime 统一刷到当前时刻
+# （只改时间戳、不改内容），一次性覆盖所有 stamp 类型，让 make 认为工具链已是最新。
+echo "[restore] 刷新 build_dir/staging_dir 全部时间戳，避免工具链全量重编..."
+find build_dir staging_dir -type f -exec touch {} + 2>/dev/null || true
 
 # 功能性验证
 GCC=$(find staging_dir/toolchain-* -name '*-gcc' -type f 2>/dev/null | head -1)
