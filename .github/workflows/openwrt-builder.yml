@@ -306,29 +306,34 @@ jobs:
           echo "status=failed" >> $GITHUB_OUTPUT
           exit 0
         fi
-        TC_ZIP="/workdir/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
-        if [ ! -s "$TC_ZIP" ]; then
-          echo "[pack] zip 不存在，跳过上传"
+        PARTS=$(ls /workdir/toolchain-part-* 2>/dev/null | wc -l)
+        if [ "$PARTS" -lt 1 ]; then
+          echo "::error::未生成任何工具链分卷"
           echo "status=failed" >> $GITHUB_OUTPUT
           exit 0
         fi
-        SZ=$(stat -c%s "$TC_ZIP")
-        echo "[pack] 就绪 $TC_ZIP ($(du -h "$TC_ZIP" | cut -f1), $SZ bytes)"
-        if [ "$SZ" -ge 2147483648 ]; then
-          echo "::error::工具链包 $SZ 字节超过 GitHub 2GiB 限制"
-          echo "status=failed" >> $GITHUB_OUTPUT
-          exit 0
-        fi
-        cp "$TC_ZIP" "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
+        echo "[pack] 待上传分卷数: $PARTS"
         GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain"
-        if GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain \
-            "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" \
-            --clobber; then
-          echo "[pack] gh 上传成功"
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain (split parts)"
+        # 删除旧的单文件大包，避免 Release 里残留 7.4G asset
+        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release delete-asset toolchain \
+          "toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" -y 2>/dev/null || true
+        UPLOAD_OK=1
+        for f in /workdir/toolchain-part-*; do
+          [ -f "$f" ] || continue
+          SZ=$(stat -c%s "$f")
+          if [ "$SZ" -ge 2147483648 ]; then
+            echo "::error::分卷 $(basename "$f") 超过 2GiB"
+            UPLOAD_OK=0; continue
+          fi
+          echo "[pack] 上传 $(basename "$f") ($(du -h "$f" | cut -f1))"
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain "$f" --clobber || UPLOAD_OK=0
+        done
+        if [ "$UPLOAD_OK" -eq 1 ]; then
+          echo "[pack] gh 分卷上传全部成功"
           echo "status=success" >> $GITHUB_OUTPUT
         else
-          echo "::error::工具链上传失败"
+          echo "::error::工具链分卷上传失败"
           echo "status=failed" >> $GITHUB_OUTPUT
         fi
 
