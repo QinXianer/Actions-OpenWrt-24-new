@@ -83,6 +83,21 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
   make -j$(nproc) 2>&1 | tee /tmp/build-$round.log
   rc=${PIPESTATUS[0]}
 
+  # ---- 并行竞态自动恢复：OpenWrt 标准做法是 -jN 失败后用 -j1 增量重试 ----
+  # 多个 target 包之间偶发隐式依赖竞态（-j4 时 A/B 包随机失败，且每次失败包不同），
+  # 单核增量重编即可通过。build_dir 保留，重试很快，不必等外部 FIX.sh。
+  if [ "$rc" -ne 0 ]; then
+    echo "::warning::并行编译失败 rc=$rc，轮次 $round，自动 -j1 增量重试..."
+    make -j1 2>&1 | tee -a /tmp/build-$round.log
+    rc=${PIPESTATUS[0]}
+    if [ "$rc" -eq 0 ]; then
+      echo "::notice::-j1 增量重试成功，轮次 $round"
+      pub_state "success" "$round" 0
+      echo "$round" > /tmp/ci_round
+      exit 0
+    fi
+  fi
+
   if [ "$rc" -eq 0 ]; then
     echo "::notice::编译成功，轮次 $round"
     pub_state "success" "$round" 0
@@ -90,7 +105,7 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     exit 0
   fi
 
-  echo "::warning::编译失败 rc=$rc，轮次 $round，等待修复..."
+  echo "::warning::编译失败 rc=$rc（-j1 重试仍失败），轮次 $round，等待修复..."
 
   # ---- 收集错误：错误行 + 上下文 + 涉及文件 ----
   {
