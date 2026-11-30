@@ -107,6 +107,18 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     tail -60 /tmp/build-$round.log 2>/dev/null
   } > "$STATE/errors.txt"
 
+  # ---- 对失败包做单核 V=s 重编，抓真实错误（治 -j 并行刷掉错误行的问题）----
+  FAILED_PKGS=$(grep -oE "[a-zA-Z0-9_./+-]+ failed to build" /tmp/build-$round.log 2>/dev/null \
+    | sed 's/ failed to build$//' | sort -u)
+  {
+    echo "## 失败包单核 V=s 重编（真实错误）  round $round"
+    for p in $FAILED_PKGS; do
+      echo "===== $p/compile ====="
+      make -j1 V=s "$p/compile" 2>&1 | tail -250
+      echo "===== end $p ====="
+    done
+  } > "$STATE/failed_pkg_detail.txt"
+
   # ---- 当前源码树差异（便于外部判断已改过什么）----
   (cd "$SRC_DIR" && git diff -- package target 2>/dev/null | head -2000) > "$STATE/current.diff"
 
