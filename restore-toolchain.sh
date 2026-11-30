@@ -74,6 +74,14 @@ if [ "$SZ" -lt 209715200 ]; then
   rm -f "/workdir/$ASSET" "$PREFIX"*; exit 0
 fi
 
+# CRC 完整性校验：分卷若混入旧包（新旧 aa/ab/ac 拼接）会产生畸形 zip，
+# 仅靠大小判断无法识别。解压前先全量校验 CRC，坏包直接回退全量编译，
+# 绝不把残缺工具链解压进 staging_dir 造成后续诡异编译错误。
+echo "[restore] 校验 zip 完整性（CRC）..."
+if ! unzip -tqq "/workdir/$ASSET" >/dev/null 2>&1; then
+  echo "[restore] !! zip CRC 校验失败（分卷可能被新旧混拼），走正常编译"
+  rm -f "/workdir/$ASSET" "$PREFIX"*; exit 0
+fi
 echo "[restore] 解压 $SZ 字节..."
 unzip -q -o "/workdir/$ASSET" -d /workdir/openwrt
 UNZIP_RC=$?

@@ -333,8 +333,15 @@ jobs:
         echo "[pack] 待上传分卷数: $PARTS"
         GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
           GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain (split parts)"
-        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release delete-asset toolchain \
-          "toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" -y 2>/dev/null || true
+        # 关键：先清空 Release 里所有旧分卷和旧大包，再上传本次分卷。
+        # 否则新旧分卷混在一起（例如本次只切出 1 卷、旧包有 3 卷），
+        # restore 会把 aa+ab+ac 拼成坏 zip。必须按实际 asset 名逐个删除。
+        for old in $(GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/toolchain" \
+            --jq '.assets[].name' 2>/dev/null | grep -E '^toolchain-part-|^toolchain-mt798x.*\.zip$'); do
+          echo "[pack] 删除旧 asset: $old"
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release delete-asset toolchain "$old" -y 2>/dev/null || true
+        done
         UPLOAD_OK=1
         for f in /workdir/toolchain-part-*; do
           [ -f "$f" ] || continue
