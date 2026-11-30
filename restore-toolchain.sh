@@ -154,24 +154,24 @@ fi
 #   libusb   : -Werror=undef       撞 musl bits/alltypes.h 的 #if __AARCH64EB__
 #   elfutils : -Werror=parentheses 撞 musl byteswap.h / endian.h 的宏
 #   mii_mgr  : -Wall -Werror       撞 linux/sockios.h 的 SIOCGSTAMP 重定义
-echo "[restore] 缓存工具链场景：降级第三方包 -Werror..."
-if [ -f package/libs/libusb/Makefile ] && \
-   ! grep -q -- '-Wno-error=undef' package/libs/libusb/Makefile 2>/dev/null; then
-  sed -i 's/TARGET_CFLAGS += $(FPIC)/TARGET_CFLAGS += $(FPIC) -Wno-error=undef/' \
-    package/libs/libusb/Makefile 2>/dev/null || true
-  echo "[restore]   libusb: -Wno-error=undef"
-fi
-if [ -f package/libs/elfutils/Makefile ] && \
-   ! grep -q -- '-Wno-error=parentheses' package/libs/elfutils/Makefile 2>/dev/null; then
-  sed -i 's/-Wno-format-nonliteral/-Wno-format-nonliteral -Wno-error=parentheses/' \
-    package/libs/elfutils/Makefile 2>/dev/null || true
-  echo "[restore]   elfutils: -Wno-error=parentheses"
-fi
-if [ -f package/mtk/applications/mii_mgr/src/Makefile ]; then
-  sed -i 's/-Wall -Werror/-Wall -Wno-error/' \
-    package/mtk/applications/mii_mgr/src/Makefile 2>/dev/null || true
-  echo "[restore]   mii_mgr: -Wall -Wno-error"
-fi
+# echo "[restore] 缓存工具链场景：降级第三方包 -Werror..."
+# if [ -f package/libs/libusb/Makefile ] && \
+#    ! grep -q -- '-Wno-error=undef' package/libs/libusb/Makefile 2>/dev/null; then
+#   sed -i 's/TARGET_CFLAGS += $(FPIC)/TARGET_CFLAGS += $(FPIC) -Wno-error=undef/' \
+#     package/libs/libusb/Makefile 2>/dev/null || true
+#   echo "[restore]   libusb: -Wno-error=undef"
+# fi
+# if [ -f package/libs/elfutils/Makefile ] && \
+#    ! grep -q -- '-Wno-error=parentheses' package/libs/elfutils/Makefile 2>/dev/null; then
+#   sed -i 's/-Wno-format-nonliteral/-Wno-format-nonliteral -Wno-error=parentheses/' \
+#     package/libs/elfutils/Makefile 2>/dev/null || true
+#   echo "[restore]   elfutils: -Wno-error=parentheses"
+# fi
+# if [ -f package/mtk/applications/mii_mgr/src/Makefile ]; then
+#   sed -i 's/-Wall -Werror/-Wall -Wno-error/' \
+#     package/mtk/applications/mii_mgr/src/Makefile 2>/dev/null || true
+#   echo "[restore]   mii_mgr: -Wall -Wno-error"
+# fi
 
 echo "[restore] 工具链恢复成功 ($($GCC -dumpmachine))，编译器可用"
 rm -f "/workdir/$ASSET" "$PREFIX"*
