@@ -300,18 +300,36 @@ jobs:
         echo "[pack] 工具链上传已开启，开始打包..."
         chmod +x $GITHUB_WORKSPACE/pack-toolchain.sh
         bash $GITHUB_WORKSPACE/pack-toolchain.sh
+        PACK_RC=$?
+        if [ $PACK_RC -ne 0 ]; then
+          echo "::error::工具链打包失败 rc=$PACK_RC"
+          echo "status=failed" >> $GITHUB_OUTPUT
+          exit 0
+        fi
         TC_ZIP="/workdir/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
-        if [ -s "$TC_ZIP" ]; then
-          cp "$TC_ZIP" "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
-          echo "[pack] 就绪 $TC_ZIP ($(du -h "$TC_ZIP" | cut -f1))"
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
-            GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain" || true
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain \
+        if [ ! -s "$TC_ZIP" ]; then
+          echo "[pack] zip 不存在，跳过上传"
+          echo "status=failed" >> $GITHUB_OUTPUT
+          exit 0
+        fi
+        SZ=$(stat -c%s "$TC_ZIP")
+        echo "[pack] 就绪 $TC_ZIP ($(du -h "$TC_ZIP" | cut -f1), $SZ bytes)"
+        if [ "$SZ" -ge 2147483648 ]; then
+          echo "::error::工具链包 $SZ 字节超过 GitHub 2GiB 限制"
+          echo "status=failed" >> $GITHUB_OUTPUT
+          exit 0
+        fi
+        cp "$TC_ZIP" "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip"
+        GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release view toolchain >/dev/null 2>&1 || \
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release create toolchain --title "Toolchain cache" --notes "OpenWrt 24.10 kernel 6.6 aarch64_cortex-a53 musl cross toolchain"
+        if GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release upload toolchain \
             "$GITHUB_WORKSPACE/toolchain-mt798x-6.6-aarch64_cortex-a53_musl.zip" \
-            --clobber 2>&1 || echo "[pack] gh 上传失败"
+            --clobber; then
+          echo "[pack] gh 上传成功"
           echo "status=success" >> $GITHUB_OUTPUT
         else
-          echo "[pack] zip 不存在，跳过上传"
+          echo "::error::工具链上传失败"
+          echo "status=failed" >> $GITHUB_OUTPUT
         fi
 
     - name: Delete workflow runs
