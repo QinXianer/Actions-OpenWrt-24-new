@@ -67,6 +67,15 @@ EOF
 
 init_channel
 
+# ---------------------------------------------------------------- 内核配置补全
+# 在编译前运行 olddefconfig，自动回答所有内核新配置项（如 MITIGATION_TSA 等）
+# 防止 syncconfig 因交互式提示在非交互 CI 环境中失败
+echo "[ci-loop] 运行 make olddefconfig 补全内核配置..."
+cd "$SRC_DIR"
+make olddefconfig 2>&1 | tail -10
+echo "[ci-loop] olddefconfig 完成"
+cd - > /dev/null 2>&1 || true
+
 # ---------------------------------------------------------------- 主循环
 for round in $(seq 1 "$MAX_ROUNDS"); do
   echo "============================================================"
