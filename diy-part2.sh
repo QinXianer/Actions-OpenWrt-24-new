@@ -16,11 +16,16 @@ echo "=============================================================="
 
 cd openwrt
 
-# 去掉 set -e，允许步骤失败不中断
 # make defconfig 补全所有默认包和内核配置
 echo "[1] 运行 make defconfig 补全配置..."
 make defconfig 2>&1 | tail -5
 echo "[1] defconfig 完成"
+
+# make olddefconfig 自动回答内核新配置项（如 MITIGATION_TSA 等）
+# 防止 syncconfig 因交互式提示失败
+echo "[2] 运行 make olddefconfig 自动回答内核新配置项..."
+make olddefconfig 2>&1 | tail -5
+echo "[2] olddefconfig 完成"
 
 echo "=============================================================="
 echo " DIY part 2 完成"
