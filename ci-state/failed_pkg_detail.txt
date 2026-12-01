@@ -1,4 +1,4 @@
-## 失败包单核 V=s 重编  round 1
+## 失败包单核 V=s 重编  round 2
 ===== target/linux/compile =====
 make[2]: Entering directory '/workdir/openwrt/scripts/config'
 make[2]: 'conf' is up to date.
@@ -56,7 +56,8 @@ Mitigations for CPU vulnerabilities (CPU_MITIGATIONS) [Y/n/?] y
   RFDS Mitigation (MITIGATION_RFDS) [Y/n/?] y
   Mitigate Spectre-BHB (Branch History Injection) (MITIGATION_SPECTRE_BHI) [Y/n/?] y
   Enable Indirect Target Selection mitigation (MITIGATION_ITS) [Y/n/?] y
-  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[7]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] y
+  Mitigate VMSCAPE (MITIGATION_VMSCAPE) [Y/n/?] (NEW) make[7]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
 make[6]: *** [Makefile:697: syncconfig] Error 2
 /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:775: include/config/auto.conf.cmd: No such file or directory
 make[5]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
@@ -66,7 +67,7 @@ make[3]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x
 make[3]: Leaving directory '/workdir/openwrt/target/linux/x86'
 make[2]: *** [Makefile:12: compile] Error 2
 make[2]: Leaving directory '/workdir/openwrt/target/linux'
-time: target/linux/compile#1.07#1.04#2.06
+time: target/linux/compile#1.04#1.05#2.03
     ERROR: target/linux failed to build.
 make[1]: *** [target/Makefile:32: target/linux/compile] Error 1
 make[1]: Leaving directory '/workdir/openwrt'
