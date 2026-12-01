@@ -1,4 +1,4 @@
-## 失败包单核 V=s 重编（真实错误）  round 1
+## 失败包单核 V=s 重编  round 1
 ===== target/linux/compile =====
 make[2]: Entering directory '/workdir/openwrt/scripts/config'
 make[2]: 'conf' is up to date.
@@ -66,7 +66,7 @@ make[3]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x
 make[3]: Leaving directory '/workdir/openwrt/target/linux/x86'
 make[2]: *** [Makefile:12: compile] Error 2
 make[2]: Leaving directory '/workdir/openwrt/target/linux'
-time: target/linux/compile#0.68#0.24#1.09
+time: target/linux/compile#1.02#1.04#2.01
     ERROR: target/linux failed to build.
 make[1]: *** [target/Makefile:32: target/linux/compile] Error 1
 make[1]: Leaving directory '/workdir/openwrt'
