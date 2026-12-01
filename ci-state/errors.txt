@@ -1,132 +1,132 @@
-# Round 1  make exit=2  Tue Dec  1 11:25:24 UTC 2026
+# Round 1  make exit=2  Tue Dec  1 13:29:36 UTC 2026
 
 ## 错误行
-3168:configure: WARNING: libattr development library was not found or not usable.
-15640:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
-15642:make[3]: [Makefile:68: /workdir/openwrt/build_dir/host/libtool-2.4.7/.prepared595154117989247d7aca10a5dc354a4d_6664517399ebbbc92a37c5bb081b5c53] Error 2 (ignored)
-25156:checking for BSD- or MS-compatible name lister (nm)... ./configure: line 12171: 1q: command not found
-25157:./configure: line 12177: 1q: command not found
-25158:./configure: line 12171: 1q: command not found
-25159:./configure: line 12177: 1q: command not found
-25160:./configure: line 12171: 1q: command not found
-25161:./configure: line 12177: 1q: command not found
-28374:./configure: line 41394: top_srcdir: command not found
-34830:  236 |               argp_failure (state, 0, result, _("cannot find kernel modules"));
-35767:  236 |               argp_failure (state, 0, result, _("cannot find kernel modules"));
-39828: 1114 |       error (0, 0, _("cannot find matching section for [%zu] '%s'"),
-39919: 1594 |         error_exit (0, _("cannot find matching section for [%zu] '%s'"),
-40796:checking for sys/uio.h... -- Looking for environ - not found
-40942:checking for pselect... -- Looking for connect in socket - not found
-40970:checking for shutdown... -- Looking for OPENSSL_IS_AWSLC - not found
-40977:checking for wctob... -- Looking for SSL_set0_wbio - not found
-40984:checking for sys/types.h... checking for size_t... -- Looking for SSL_CTX_set_srp_username - not found
-41001:checking for stddef.h... -- Looking for include files idn2.h, sys/filio.h - not found
-41037:checking whether yytext is a pointer... -- Looking for 9 include files idn2.h, ..., sys/sockio.h - not found
-41071:checking if environ is properly declared... -- Looking for 13 include files idn2.h, ..., sys/utime.h - not found
-41102:-- Looking for 18 include files idn2.h, ..., io.h - not found
-41163:-- Looking for 29 include files idn2.h, ..., stropts.h - not found
-41262:checking for working GNU getopt function... -- Looking for stricmp - not found
-41264:-- Looking for strcmpi - not found
-41270:-- Looking for memrchr - not found
-41324:-- Looking for arc4random - not found
-41347:checking whether stdint.h has UINTMAX_WIDTH etc.... -- Looking for closesocket - not found
-41355:checking whether UINT64_MAX == ULONG_MAX... -- Looking for getpass_r - not found
-41429:checking whether memchr works... -- Looking for _fseeki64 - not found
-41446:-- Looking for setmode - not found
-41455:checking whether strerror(0) succeeds... -- Looking for mach_absolute_time - not found
-41673:checking for alloca as a compiler built-in... -- Looking for 3 include files sys/types.h, ..., copyfile.h - not found
-41677:checking for static_assert... -- Looking for 3 include files sys/types.h, ..., direct.h - not found
-41688:checking for working bswap_16, bswap_32, bswap_64... -- Looking for 5 include files sys/types.h, ..., ext2fs/ext2_fs.h - not found
-41728:checking for euidaccess... -- Looking for 15 include files sys/types.h, ..., membership.h - not found
-41738:checking whether fdopendir is declared... -- Looking for 18 include files sys/types.h, ..., process.h - not found
-41746:checking for mempcpy... -- Looking for 20 include files sys/types.h, ..., readpassphrase.h - not found
-41764:checking for __fpurge... -- Looking for 27 include files sys/types.h, ..., sys/acl.h - not found
-41772:checking for __freading... -- Looking for 28 include files sys/types.h, ..., sys/extattr.h - not found
-41775:checking whether free is known to preserve errno... -- Looking for 29 include files sys/types.h, ..., sys/mkdev.h - not found
-41781:checking whether fstatat (..., 0) works... -- Looking for 29 include files sys/types.h, ..., sys/mount.h - not found
-41797:-- Looking for 32 include files sys/types.h, ..., sys/richacl.h - not found
-41827:checking whether getgroups handles negative values... -- Looking for 47 include files sys/types.h, ..., windows.h - not found
-41831:checking for HOST_NAME_MAX... -- Looking for 47 include files sys/types.h, ..., wincrypt.h - not found
-41835:checking for working getline function... -- Looking for 47 include files sys/types.h, ..., winioctl.h - not found
-41982:checking whether open recognizes a trailing slash... -- Looking for getvfsbyname - not found
-41989:checking for bison 2.4 or newer... -- Looking for lchflags - not found
-42093:checking whether strstr works in linear time... -- Looking for readpassphrase - not found
-42121:-- Looking for strncpy_s - not found
-42192:-- Looking for _get_timezone - not found
-42199:checking for freelocale... -- Looking for ctime_s - not found
-42202:checking whether mkdir handles trailing slash... -- Looking for gmtime_s - not found
-42205:checking whether mkdir handles trailing dot... -- Looking for localtime_s - not found
-42208:-- Looking for _mkgmtime - not found
-42213:checking for working nanosleep... -- Looking for cygwin_conv_path - not found
-42254:-- Looking for EFTYPE - not found
-42258:-- Looking for D_MD_ORDER - not found
-42349:checking whether the compiler supports GNU C... -- Checking support for ARCHIVE_CRYPTO_MD5_LIBC -- not found
-42353:checking for /workdir/openwrt/staging_dir/host/bin/gcc option to enable C11 features... -- Checking support for ARCHIVE_CRYPTO_RMD160_LIBC -- not found
-42357:checking for stdio.h... -- Checking support for ARCHIVE_CRYPTO_SHA1_LIBC -- not found
-42361:checking for string.h... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC -- not found
-42366:-- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC -- not found
-42372:checking for sys/stat.h... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC -- not found
-42375:checking for sys/types.h... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC2 -- not found
-42379:checking for wchar.h... -- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC2 -- not found
-42382:checking for minix/config.h... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC2 -- not found
-42385:checking whether it is safe to define __EXTENSIONS__... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC3 -- not found
-42390:checking for a BSD-compatible install... -- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC3 -- not found
-42400:-- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC3 -- not found
-42409:checking the archiver (ar) interface... -- Checking support for ARCHIVE_CRYPTO_MD5_LIBSYSTEM -- not found
-42413:-- Checking support for ARCHIVE_CRYPTO_SHA1_LIBSYSTEM -- not found
-42425:checking for an ANSI C-conforming const... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBSYSTEM -- not found
-42430:-- Checking support for ARCHIVE_CRYPTO_SHA384_LIBSYSTEM -- not found
-42436:checking whether compiler handles -Waddress-of-packed-member... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBSYSTEM -- not found
-47820:configure: WARNING: diffstat not found, some optional functionalities will be missing
-51679:Package blkid was not found in the pkg-config search path.
-51682:Package 'blkid' not found
-51683:Package blkid was not found in the pkg-config search path.
-51686:Package 'blkid' not found
-53959:make[5]: [Makefile:396: docs] Error 1 (ignored)
-53965:make[4]: [Makefile:399: install-doc-libs] Error 1 (ignored)
-67126:checking what otool to use... not found
-68249:make[3]: [Makefile:84: /workdir/openwrt/staging_dir/toolchain-x86_64_gcc-13.3.0_musl/stamp/.gdb_installed] Error 1 (ignored)
-82211:checking what otool to use... not found
-83769:cc1: error: no include path in which to search for stdc-predef.h
-86463:make[6]: [Makefile:1819: x86_64-openwrt-linux-musl/bits/largefile-config.h] Error 1 (ignored)
-86464:make[6]: [Makefile:1820: x86_64-openwrt-linux-musl/bits/largefile-config.h] Error 1 (ignored)
-92484:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
-92485:make[7]: *** [Makefile:697: syncconfig] Error 2
-92486:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
-92487:make[5]: *** [Makefile:234: __sub-make] Error 2
-92489:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
-92491:make[3]: *** [Makefile:12: compile] Error 2
-92495:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
-92497:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
-92499:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 2
-92557:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
-92558:make[7]: *** [Makefile:697: syncconfig] Error 2
-92560:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
-92561:make[5]: *** [Makefile:234: __sub-make] Error 2
-92563:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
-92565:make[3]: *** [Makefile:12: compile] Error 2
-92569:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
-92571:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
-92573:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 2
+3173:configure: WARNING: libattr development library was not found or not usable.
+15665:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
+15667:make[3]: [Makefile:68: /workdir/openwrt/build_dir/host/libtool-2.4.7/.prepared0a7635a62f45621b144a8b243a3ba0d4_6664517399ebbbc92a37c5bb081b5c53] Error 2 (ignored)
+25148:checking for BSD- or MS-compatible name lister (nm)... ./configure: line 12171: 1q: command not found
+25149:./configure: line 12177: 1q: command not found
+25150:./configure: line 12171: 1q: command not found
+25151:./configure: line 12177: 1q: command not found
+25152:./configure: line 12171: 1q: command not found
+25153:./configure: line 12177: 1q: command not found
+28351:./configure: line 41394: top_srcdir: command not found
+34824:  236 |               argp_failure (state, 0, result, _("cannot find kernel modules"));
+35759:  236 |               argp_failure (state, 0, result, _("cannot find kernel modules"));
+39823: 1114 |       error (0, 0, _("cannot find matching section for [%zu] '%s'"),
+39914: 1594 |         error_exit (0, _("cannot find matching section for [%zu] '%s'"),
+42217:checking whether perror matches strerror... -- Looking for environ - not found
+42342:checking for unsetenv... -- Looking for connect in socket - not found
+42356:-- Looking for OPENSSL_IS_AWSLC - not found
+42361:checking whether wcwidth works reasonably in UTF-8 locales... -- Looking for SSL_set0_wbio - not found
+42365:checking for wmempcpy... -- Looking for SSL_CTX_set_srp_username - not found
+42377:checking whether c32rtomb return value is correct... -- Looking for include files idn2.h, sys/filio.h - not found
+42428:checking for /workdir/openwrt/staging_dir/host/bin/gcc option to enable C11 features... -- Looking for 9 include files idn2.h, ..., sys/sockio.h - not found
+42486:checking whether compiler handles -Wunused-result... -- Looking for 13 include files idn2.h, ..., sys/utime.h - not found
+42523:checking for selinux/label.h... -- Looking for 18 include files idn2.h, ..., io.h - not found
+42619:-- Looking for 29 include files idn2.h, ..., stropts.h - not found
+42713:-- Looking for stricmp - not found
+42717:-- Looking for strcmpi - not found
+42720:-- Looking for memrchr - not found
+42728:checking for sigprocmask... -- Looking for arc4random - not found
+42754:checking whether select detects invalid fds... -- Looking for closesocket - not found
+42763:-- Looking for getpass_r - not found
+42854:-- Looking for _fseeki64 - not found
+42878:-- Looking for setmode - not found
+42882:-- Looking for mach_absolute_time - not found
+44149:-- Looking for 3 include files sys/types.h, ..., copyfile.h - not found
+44264:-- Looking for 3 include files sys/types.h, ..., direct.h - not found
+44599:-- Looking for 5 include files sys/types.h, ..., ext2fs/ext2_fs.h - not found
+45028:-- Looking for 15 include files sys/types.h, ..., membership.h - not found
+45038:-- Looking for 18 include files sys/types.h, ..., process.h - not found
+45052:-- Looking for 20 include files sys/types.h, ..., readpassphrase.h - not found
+45079:-- Looking for 27 include files sys/types.h, ..., sys/acl.h - not found
+45088:-- Looking for 28 include files sys/types.h, ..., sys/extattr.h - not found
+45091:-- Looking for 29 include files sys/types.h, ..., sys/mkdev.h - not found
+45110:-- Looking for 29 include files sys/types.h, ..., sys/mount.h - not found
+45118:-- Looking for 32 include files sys/types.h, ..., sys/richacl.h - not found
+45158:-- Looking for 47 include files sys/types.h, ..., windows.h - not found
+45162:-- Looking for 47 include files sys/types.h, ..., wincrypt.h - not found
+45166:-- Looking for 47 include files sys/types.h, ..., winioctl.h - not found
+45296:-- Looking for getvfsbyname - not found
+45304:-- Looking for lchflags - not found
+45396:-- Looking for readpassphrase - not found
+45421:checking whether the C compiler works... -- Looking for strncpy_s - not found
+45505:Package blkid was not found in the pkg-config search path.
+45508:Package 'blkid' not found
+45509:Package blkid was not found in the pkg-config search path.
+45512:Package 'blkid' not found
+45595:checking for dirent.h... -- Looking for _get_timezone - not found
+45599:checking for errno.h... -- Looking for ctime_s - not found
+45602:checking for execinfo.h... -- Looking for gmtime_s - not found
+45607:checking for getopt.h... -- Looking for localtime_s - not found
+45610:checking for malloc.h... -- Looking for _mkgmtime - not found
+45614:-- Looking for cygwin_conv_path - not found
+45683:-- Looking for EFTYPE - not found
+45691:checking for sys/disk.h... -- Looking for D_MD_ORDER - not found
+45791:checking size of long long... -- Checking support for ARCHIVE_CRYPTO_MD5_LIBC -- not found
+45794:-- Checking support for ARCHIVE_CRYPTO_RMD160_LIBC -- not found
+45798:-- Checking support for ARCHIVE_CRYPTO_SHA1_LIBC -- not found
+45801:checking size of time_t... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC -- not found
+45804:checking whether byte ordering is bigendian... -- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC -- not found
+45807:checking for __uNN types... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC -- not found
+45811:-- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC2 -- not found
+45814:-- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC2 -- not found
+45818:checking for struct sockaddr.sa_len... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC2 -- not found
+45822:checking for __secure_getenv... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBC3 -- not found
+45825:checking for add_key... -- Checking support for ARCHIVE_CRYPTO_SHA384_LIBC3 -- not found
+45829:checking for backtrace... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBC3 -- not found
+45836:checking for fadvise64... -- Checking support for ARCHIVE_CRYPTO_MD5_LIBSYSTEM -- not found
+45839:checking for fallocate... -- Checking support for ARCHIVE_CRYPTO_SHA1_LIBSYSTEM -- not found
+45842:checking for fallocate64... -- Checking support for ARCHIVE_CRYPTO_SHA256_LIBSYSTEM -- not found
+45847:checking for fcntl... -- Checking support for ARCHIVE_CRYPTO_SHA384_LIBSYSTEM -- not found
+45852:checking for fdatasync... -- Checking support for ARCHIVE_CRYPTO_SHA512_LIBSYSTEM -- not found
+46908:configure: WARNING: diffstat not found, some optional functionalities will be missing
+47990:make[5]: [Makefile:396: docs] Error 1 (ignored)
+48048:make[4]: [Makefile:399: install-doc-libs] Error 1 (ignored)
+67171:checking what otool to use... not found
+68196:make[3]: [Makefile:84: /workdir/openwrt/staging_dir/toolchain-x86_64_gcc-13.3.0_musl/stamp/.gdb_installed] Error 1 (ignored)
+82210:checking what otool to use... not found
+83768:cc1: error: no include path in which to search for stdc-predef.h
+86462:make[6]: [Makefile:1819: x86_64-openwrt-linux-musl/bits/largefile-config.h] Error 1 (ignored)
+86463:make[6]: [Makefile:1820: x86_64-openwrt-linux-musl/bits/largefile-config.h] Error 1 (ignored)
+92483:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+92484:make[7]: *** [Makefile:697: syncconfig] Error 2
+92485:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
+92486:make[5]: *** [Makefile:234: __sub-make] Error 2
+92488:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
+92490:make[3]: *** [Makefile:12: compile] Error 2
+92494:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
+92496:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
+92498:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 2
+92556:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+92557:make[7]: *** [Makefile:697: syncconfig] Error 2
+92559:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
+92560:make[5]: *** [Makefile:234: __sub-make] Error 2
+92562:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
+92564:make[3]: *** [Makefile:12: compile] Error 2
+92568:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
+92570:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
+92572:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 2
 
 ## Makefile 相关
-15640:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
-92484:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
-92485:make[7]: *** [Makefile:697: syncconfig] Error 2
-92486:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
-92487:make[5]: *** [Makefile:234: __sub-make] Error 2
-92489:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
-92491:make[3]: *** [Makefile:12: compile] Error 2
-92495:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
-92497:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
-92557:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
-92558:make[7]: *** [Makefile:697: syncconfig] Error 2
-92560:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
-92561:make[5]: *** [Makefile:234: __sub-make] Error 2
-92563:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
-92565:make[3]: *** [Makefile:12: compile] Error 2
-92569:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
-92571:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
+15665:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
+92483:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+92484:make[7]: *** [Makefile:697: syncconfig] Error 2
+92485:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
+92486:make[5]: *** [Makefile:234: __sub-make] Error 2
+92488:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
+92490:make[3]: *** [Makefile:12: compile] Error 2
+92494:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
+92496:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
+92556:  Mitigate Transient Scheduler Attacks (MITIGATION_TSA) [Y/n/?] (NEW) make[8]: *** [scripts/kconfig/Makefile:77: syncconfig] Error 1
+92557:make[7]: *** [Makefile:697: syncconfig] Error 2
+92559:make[6]: *** [/workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/Makefile:798: include/config/auto.conf.cmd] Error 2
+92560:make[5]: *** [Makefile:234: __sub-make] Error 2
+92562:make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.modules] Error 2
+92564:make[3]: *** [Makefile:12: compile] Error 2
+92568:make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
+92570:make[1]: *** [target/Makefile:25: /workdir/openwrt/staging_dir/target-x86_64_musl/stamp/.target_compile] Error 2
 
 ## 最后 60 行
 awk '/^(#[[:space:]]+)?CONFIG_KERNEL/{sub("CONFIG_KERNEL_","CONFIG_");print}' /workdir/openwrt/.config >> /workdir/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-6.6.133/.config.target
@@ -182,7 +182,7 @@ make[4]: *** [Makefile:28: /workdir/openwrt/build_dir/target-x86_64_musl/linux-x
 make[4]: Leaving directory '/workdir/openwrt/target/linux/x86'
 make[3]: *** [Makefile:12: compile] Error 2
 make[3]: Leaving directory '/workdir/openwrt/target/linux'
-time: target/linux/compile#1.07#1.06#2.22
+time: target/linux/compile#1.05#1.10#2.09
     ERROR: target/linux failed to build.
 make[2]: *** [target/Makefile:32: target/linux/compile] Error 1
 make[2]: Leaving directory '/workdir/openwrt'
