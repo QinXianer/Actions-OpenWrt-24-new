@@ -1,4 +1,4 @@
-# Round 1  make exit=2  Mon Nov 30 20:40:51 UTC 2026
+# Round 1  make exit=2  Tue Dec  1 06:23:18 UTC 2026
 
 ## 错误行
 69:make: *** [/workdir/openwrt/include/toplevel.mk:233: world] Error 1
@@ -20,8 +20,8 @@
  make[3] -C tools/meson compile
  make[3] -C tools/pkgconf compile
  make[3] -C tools/missing-macros compile
- make[3] -C tools/libressl compile
  make[3] -C tools/automake compile
+ make[3] -C tools/libressl compile
  make[3] -C tools/libtool compile
  make[3] -C tools/dosfstools compile
  make[3] -C tools/flex compile
@@ -38,16 +38,16 @@
  make[3] -C tools/findutils compile
  make[3] -C tools/mkimage compile
  make[3] -C tools/mpfr compile
- make[3] -C tools/e2fsprogs compile
- make[3] -C tools/mtd-utils compile
  make[3] -C tools/padjffs2 compile
  make[3] -C tools/quilt compile
  make[3] -C tools/mpc compile
+ make[3] -C tools/e2fsprogs compile
+ make[3] -C tools/mtd-utils compile
  make[3] -C tools/firmware-utils compile
  make[2] toolchain/compile
- make[3] -C toolchain/fortify-headers compile
  make[3] -C toolchain/binutils compile
  make[3] -C toolchain/gdb compile
+ make[3] -C toolchain/fortify-headers compile
  make[3] -C toolchain/nasm compile
  make[3] -C toolchain/gcc/initial compile
  make[3] -C toolchain/kernel-headers compile
