@@ -1,17 +1,14 @@
 #!/bin/bash
 # ============================================================================
 # ci-loop.sh - 编译-失败-等待修复-原地续编 循环
-#
-# 设计目标：编译失败时不销毁 build_dir，不从头开始；
-#           把错误写入 ci-debug 分支，等外部写入 FIX.sh，
-#           应用后继续 make（增量编译），成功后把改动推回源码仓库。
+# 修改版：加 V=s 输出详细错误，缩短等待时间
 # ============================================================================
 set -u
 
 DEBUG_BRANCH="${DEBUG_BRANCH:-ci-debug}"
 MAX_ROUNDS="${MAX_ROUNDS:-6}"
-WAIT_SEC="${WAIT_SEC:-14400}"     # 最多等 4 小时
-POLL_SEC="${POLL_SEC:-20}"
+WAIT_SEC="${WAIT_SEC:-60}"      # 缩短到 60 秒
+POLL_SEC="${POLL_SEC:-10}"
 
 SRC_DIR="/workdir/openwrt"
 CHAN_DIR="/tmp/cichan"
@@ -35,7 +32,6 @@ init_channel() {
     git init -q
     git remote add origin "$CHAN_URL"
     git checkout -qb "$DEBUG_BRANCH"
-    # 必须有一个初始提交，否则首次 push 会被拒绝
     echo "# ci channel" > README.md
     git add README.md
     git -c user.name="github-actions[bot]" \
@@ -80,15 +76,13 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
   pub_state "compiling" "$round" 0
 
   rm -f /tmp/build-$round.log /tmp/build-$round.err
-  make -j$(nproc) 2>&1 | tee /tmp/build-$round.log
+  make -j$(nproc) V=s 2>&1 | tee /tmp/build-$round.log
   rc=${PIPESTATUS[0]}
 
-  # ---- 并行竞态自动恢复：OpenWrt 标准做法是 -jN 失败后用 -j1 增量重试 ----
-  # 多个 target 包之间偶发隐式依赖竞态（-j4 时 A/B 包随机失败，且每次失败包不同），
-  # 单核增量重编即可通过。build_dir 保留，重试很快，不必等外部 FIX.sh。
+  # ---- 并行竞态自动恢复：-jN 失败后用 -j1 增量重试 ----
   if [ "$rc" -ne 0 ]; then
     echo "::warning::并行编译失败 rc=$rc，轮次 $round，自动 -j1 增量重试..."
-    make -j1 2>&1 | tee -a /tmp/build-$round.log
+    make -j1 V=s 2>&1 | tee -a /tmp/build-$round.log
     rc=${PIPESTATUS[0]}
     if [ "$rc" -eq 0 ]; then
       echo "::notice::-j1 增量重试成功，轮次 $round"
@@ -107,7 +101,7 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
 
   echo "::warning::编译失败 rc=$rc（-j1 重试仍失败），轮次 $round，等待修复..."
 
-  # ---- 收集错误：错误行 + 上下文 + 涉及文件 ----
+  # ---- 收集错误 ----
   {
     echo "# Round $round  make exit=$rc  $(date -u)"
     echo
@@ -122,20 +116,17 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     tail -60 /tmp/build-$round.log 2>/dev/null
   } > "$STATE/errors.txt"
 
-  # ---- 对失败包做单核 V=s 重编，抓真实错误（治 -j 并行刷掉错误行的问题）----
+  # ---- 失败包单核 V=s 重编 ----
   FAILED_PKGS=$(grep -oE "[a-zA-Z0-9_./+-]+ failed to build" /tmp/build-$round.log 2>/dev/null \
     | sed 's/ failed to build$//' | sort -u)
   {
-    echo "## 失败包单核 V=s 重编（真实错误）  round $round"
+    echo "## 失败包单核 V=s 重编  round $round"
     for p in $FAILED_PKGS; do
       echo "===== $p/compile ====="
       make -j1 V=s "$p/compile" 2>&1 | tail -250
       echo "===== end $p ====="
     done
   } > "$STATE/failed_pkg_detail.txt"
-
-  # ---- 当前源码树差异（便于外部判断已改过什么）----
-  (cd "$SRC_DIR" && git diff -- package target 2>/dev/null | head -2000) > "$STATE/current.diff"
 
   # ---- 等待 FIX.sh ----
   rm -f "$STATE/FIX.sh"
@@ -151,9 +142,6 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     fi
     sleep "$POLL_SEC"
     waited=$((waited + POLL_SEC))
-    if [ $((waited % 300)) -eq 0 ]; then
-      echo "[ci-loop] 已等待 ${waited}s ..."
-    fi
   done
 
   if [ ! -s "$STATE/FIX.sh" ]; then
@@ -162,7 +150,7 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     exit 1
   fi
 
-  # ---- 应用修复（在 runner 原地，build_dir 保留）----
+  # ---- 应用修复 ----
   cp "$STATE/FIX.sh" /tmp/FIX.sh
   chmod +x /tmp/FIX.sh
   bash /tmp/FIX.sh 2>&1 | tee -a /tmp/build-$round.log
@@ -172,8 +160,6 @@ for round in $(seq 1 "$MAX_ROUNDS"); do
     pub_state "fix_failed" "$round" "$fixrc"
     exit 1
   fi
-
-  # 标记修复已消费，避免重复应用
   rm -f "$STATE/FIX.sh"
   pub_state "fixed" "$round" "$rc"
 done
