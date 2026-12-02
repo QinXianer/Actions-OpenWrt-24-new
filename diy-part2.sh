@@ -38,6 +38,44 @@ echo "[2] 运行 make defconfig 补全配置..."
 make defconfig 2>&1 | tail -5
 echo "[2] defconfig 完成"
 
+# ===== 烧机后自动应用的 uci-defaults 配置 =====
+echo "[3] 生成 uci-defaults 烧机自动配置..."
+UDIR="target/linux/x86/files/etc/uci-defaults"
+mkdir -p "$UDIR"
+cat > "$UDIR/99-custom-config" << 'uciEOF'
+#!/bin/sh
+# 烧机后自动应用的配置（首次启动时执行）
+
+# 1. root 密码
+echo 'root:password' | chpasswd
+
+# 2. LAN IP 改为 192.168.2.1
+uci set network.lan.ipaddr='192.168.2.1'
+uci set network.lan.netmask='255.255.255.0'
+
+# 3. WAN 设为 eth1（从 LAN 移除 eth1，创建 WAN 接口）
+#    PPPoE 烧机后手配，这里先用 DHCP
+uci set network.lan.ifnames='eth0'
+uci set network.wan=interface
+uci set network.wan.proto='dhcp'
+uci set network.wan.device='eth1'
+uci set network.wan.type='bridge'
+
+# 4. 默认 DNS 改为阿里
+uci set dhcp.@dnsmasq[0].server='223.5.5.5 223.6.6.6'
+
+# 5. hostname
+uci set system.@system[0].hostname='openwrt'
+
+uci commit network
+uci commit dhcp
+uci commit system
+
+exit 0
+uciEOF
+chmod +x "$UDIR/99-custom-config"
+echo "[3] uci-defaults 已生成"
+
 echo "=============================================================="
 echo " DIY part 2 完成"
 echo "=============================================================="
