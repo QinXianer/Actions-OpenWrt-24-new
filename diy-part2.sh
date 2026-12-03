@@ -19,12 +19,7 @@ cd openwrt
 # [关键修复] 内核 6.6.97 引入 MITIGATION_TSA、其后版本引入 MITIGATION_VMSCAPE
 # （均为 x86 专属符号）。fork (ATTNT/immortalwrt-mt798x-6.6) 升到 6.6.133 时
 # 漏掉了上游 openwrt PR #19354 及后续的配套碎片修改，导致 x86 编译在
-# syncconfig 阶段被交互提示依次卡死（第八次编译实证：第1轮死于 TSA，
-# 补 TSA 后第2轮死于 VMSCAPE，errors.txt 均记录在 ci-debug 分支）。
-# 已用上游 openwrt-24.10 (6.6.159) 碎片做全量差集校验：缺口有且仅有这两个符号，
-# generic 碎片无实际缺口（TCP_AO 在 6.6.133 尚不存在，ARM64/MFD 符号在 x86 不可见）。
-# 注意：顶层 make 没有 olddefconfig 目标（toplevel.mk 只有 defconfig/oldconfig），
-# 跑 make olddefconfig 只会报 Error 1，起不到任何补全作用。
+# syncconfig 阶段被交互提示依次卡死。
 echo "[1] 补 target/linux/x86/config-6.6 缺失的 MITIGATION_TSA / VMSCAPE..."
 FRAG="target/linux/x86/config-6.6"
 grep -q '^CONFIG_MITIGATION_TSA=y' "$FRAG" \
@@ -38,44 +33,77 @@ echo "[2] 运行 make defconfig 补全配置..."
 make defconfig 2>&1 | tail -5
 echo "[2] defconfig 完成"
 
-# ===== 烧机后自动应用的 uci-defaults 配置 =====
-echo "[3] 生成 uci-defaults 烧机自动配置..."
-UDIR="target/linux/x86/files/etc/uci-defaults"
-mkdir -p "$UDIR"
-cat > "$UDIR/99-custom-config" << 'uciEOF'
-#!/bin/sh
-# 烧机后自动应用的配置（首次启动时执行）
+# ===== 直接写配置文件（烧机后配置就在那，不依赖首次启动执行） =====
+echo "[3] 直接写配置文件..."
+mkdir -p target/linux/x86/files/etc/config
 
-# 1. root 密码
-echo 'root:password' | chpasswd
+# network: LAN=eth0(192.168.2.1), WAN=eth1
+cat > target/linux/x86/files/etc/config/network << 'netEOF'
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+config globals 'globals'
+	option packet_steering '1'
+	option ula_prefix 'fd00::/64'
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.2.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+config device 'br-lan'
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+config interface 'wan'
+	option device 'eth1'
+	option proto 'dhcp'
+config interface 'wan6'
+	option device 'eth1'
+	option proto 'dhcpv6'
+netEOF
 
-# 2. LAN IP 改为 192.168.2.1
-uci set network.lan.ipaddr='192.168.2.1'
-uci set network.lan.netmask='255.255.255.0'
+# wireless: 预置 WiFi（SSID/密码已配好，网络里直接可见）
+cat > target/linux/x86/files/etc/config/wireless << 'wifiEOF'
+config wifi-device 'radio0'
+	option type 'mac80211'
+	option band '2g'
+	option channel 'auto'
+	option htmode 'HE20'
+	option disabled '0'
+config wifi-iface
+	option device 'radio0'
+	option network 'lan'
+	option mode 'ap'
+	option ssid 'Ciallo～(∠・ω< )⌒★'
+	option encryption 'sae-mixed'
+	option key '20000806'
+wifiEOF
 
-# 3. WAN 设为 eth1（从 LAN 移除 eth1，创建 WAN 接口）
-#    PPPoE 烧机后手配，这里先用 DHCP
-uci set network.lan.ifnames='eth0'
-uci set network.wan=interface
-uci set network.wan.proto='dhcp'
-uci set network.wan.device='eth1'
-uci set network.wan.type='bridge'
+# system: hostname + timezone
+cat > target/linux/x86/files/etc/config/system << 'sysEOF'
+config system 'system'
+	option hostname 'openwrt'
+	option timezone 'Asia/Shanghai'
+	option zonedb 'CST-8'
+sysEOF
 
-# 4. 默认 DNS 改为阿里
-uci set dhcp.@dnsmasq[0].server='223.5.5.5 223.6.6.6'
+# root 密码：init 脚本首次启动设一次（比 uci-defaults 可靠）
+mkdir -p target/linux/x86/files/etc/init.d
+cat > target/linux/x86/files/etc/init.d/99setrootpw << 'pwEOF'
+#!/bin/sh /etc/rc.common
+START=99
+boot() {
+	[ -f /etc/.rootpw_set ] && return 0
+	echo 'root:password' | chpasswd
+	touch /etc/.rootpw_set
+}
+pwEOF
+chmod +x target/linux/x86/files/etc/init.d/99setrootpw
 
-# 5. hostname
-uci set system.@system[0].hostname='openwrt'
-
-uci commit network
-uci commit dhcp
-uci commit system
-
-exit 0
-uciEOF
-chmod +x "$UDIR/99-custom-config"
-echo "[3] uci-defaults 已生成"
-
+echo "[3] 配置文件已写入"
 echo "=============================================================="
 echo " DIY part 2 完成"
 echo "=============================================================="
