@@ -32,5 +32,14 @@ if [ -d /tmp/openclash ]; then
   rm -rf /tmp/openclash
 fi
 
-# Quickstart：仓库根目录即包结构（无 package/ 包裹），clone 到 package/luci-app-quickstart
-git clone --depth 1 https://github.com/animegasan/luci-app-quickstart.git package/luci-app-quickstart 2>/dev/null || true
+# Quickstart + iStore 商店生态：kenzok8/openwrt-packages（含全部依赖闭包）
+# 依赖链: luci-app-quickstart -> quickstart(预编译二进制, istoreos releases) + luci-app-store -> luci-lib-taskd -> taskd + luci-lib-xterm
+git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo 2>/dev/null || true
+if [ -d /tmp/kenzo ]; then
+  cd /tmp/kenzo
+  git sparse-checkout set luci-app-quickstart quickstart taskd luci-lib-taskd luci-lib-xterm luci-app-store 2>/dev/null || true
+  cd -
+  for pk in luci-app-quickstart quickstart taskd luci-lib-taskd luci-lib-xterm luci-app-store; do
+    cp -r /tmp/kenzo/$pk package/ 2>/dev/null || true
+  done
+fi
