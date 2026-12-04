@@ -1,0 +1,27 @@
+name: probe-diy1
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+    - uses: actions/checkout@v6
+    - name: Run real diy-part1.sh verbosely in fake tree
+      run: |
+        set +e
+        set -x
+        mkdir -p /workdir/probe/package
+        touch /workdir/probe/feeds.conf.default
+        cd /workdir/probe
+        bash -x "$GITHUB_WORKSPACE/diy-part1.sh"
+        echo "script rc=$?"
+        echo "--- feeds.conf.default ---"
+        cat feeds.conf.default
+        echo "--- package dirs ---"
+        ls -la package
+        echo "--- makefiles ---"
+        find package -maxdepth 2 -name Makefile
+        echo "--- manual clone without suppression ---"
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo2
+        echo "manual clone rc=$?"
+        ls /tmp/kenzo2 2>&1 | head -20
