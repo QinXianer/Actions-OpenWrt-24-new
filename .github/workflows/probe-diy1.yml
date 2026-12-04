@@ -6,22 +6,26 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v6
-    - name: Run real diy-part1.sh verbosely in fake tree
+    - name: Probe A exact failing clone unsuppressed
       run: |
         set +e
-        set -x
-        mkdir -p /workdir/probe/package
-        touch /workdir/probe/feeds.conf.default
-        cd /workdir/probe
+        rm -rf /tmp/kenzo
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo
+        echo "kenzo rc=$?"
+        ls -la /tmp/kenzo 2>&1 | head -5
+        echo "--- retry alternate dest ---"
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo_alt
+        echo "alt rc=$?"
+        echo "--- git config ---"
+        git config --list --show-origin | head -30
+    - name: Probe B real script in writable fake tree
+      if: always()
+      run: |
+        set +e
+        mkdir -p "$HOME/probe/package"
+        touch "$HOME/probe/feeds.conf.default"
+        cd "$HOME/probe"
         bash -x "$GITHUB_WORKSPACE/diy-part1.sh"
         echo "script rc=$?"
-        echo "--- feeds.conf.default ---"
-        cat feeds.conf.default
-        echo "--- package dirs ---"
         ls -la package
-        echo "--- makefiles ---"
         find package -maxdepth 2 -name Makefile
-        echo "--- manual clone without suppression ---"
-        git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo2
-        echo "manual clone rc=$?"
-        ls /tmp/kenzo2 2>&1 | head -20
