@@ -13,33 +13,32 @@
 # Uncomment a feed source
 #sed -i 's/^#\(.*helloworld\)/\1/' feeds.conf.default
 
-# Add a feed source
-#echo 'src-git helloworld https://github.com/fw876/helloworld' >>feeds.conf.default
-#echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
-
 # ===== 挂第三方源（标准 feed 格式） =====
 echo 'src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages' >>feeds.conf.default
 echo 'src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2' >>feeds.conf.default
 echo 'src-git argon https://github.com/jerrykuku/luci-theme-argon' >>feeds.conf.default
 echo 'src-git mosdns https://github.com/sbwml/luci-app-mosdns' >>feeds.conf.default
 
-# ===== 非标准 feed：sparse clone 进 package/ 目录 =====
-# OpenClash：仓库 51GB 含大量 release 资产，只取 package/luci-app-openclash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/vernesong/OpenClash.git /tmp/openclash 2>/dev/null || true
-if [ -d /tmp/openclash ]; then
-  cd /tmp/openclash && git sparse-checkout set package/luci-app-openclash 2>/dev/null || true
-  cp -r /tmp/openclash/package/luci-app-openclash package/ 2>/dev/null || true
-  rm -rf /tmp/openclash
-fi
+# ===== Quickstart + iStore 六件套（kenzok8/openwrt-packages） =====
+# 2026-12-04 修复：上一版脚本 cd 进 /tmp/openclash 后 rm -rf 掉该目录，
+# 随后 cd - 失败、cwd 停在 /tmp/kenzo，六个包被拷进不存在的路径，
+# 又被 2>/dev/null || true 静默吞掉 —— 固件里最终没有 quickstart/iStore。
+# 本版：全程绝对路径（git -C / cp 显式源与目标），不 cd、不吞错，末尾硬校验。
+# 注：OpenClash 无需再 clone —— immortalwrt 自带 luci feed 已提供 luci-app-openclash。
+KENZO_PKGS="luci-app-quickstart quickstart taskd luci-lib-taskd luci-lib-xterm luci-app-store"
+rm -rf /tmp/kenzo
+git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo
+git -C /tmp/kenzo sparse-checkout set $KENZO_PKGS
+for pk in $KENZO_PKGS; do
+  echo "copy $pk -> $PWD/package/"
+  cp -r "/tmp/kenzo/$pk" "$PWD/package/"
+done
 
-# Quickstart + iStore 商店生态：kenzok8/openwrt-packages（含全部依赖闭包）
-# 依赖链: luci-app-quickstart -> quickstart(预编译二进制, istoreos releases) + luci-app-store -> luci-lib-taskd -> taskd + luci-lib-xterm
-git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzo 2>/dev/null || true
-if [ -d /tmp/kenzo ]; then
-  cd /tmp/kenzo
-  git sparse-checkout set luci-app-quickstart quickstart taskd luci-lib-taskd luci-lib-xterm luci-app-store 2>/dev/null || true
-  cd -
-  for pk in luci-app-quickstart quickstart taskd luci-lib-taskd luci-lib-xterm luci-app-store; do
-    cp -r /tmp/kenzo/$pk package/ 2>/dev/null || true
-  done
-fi
+# ===== 硬校验：缺任何一个就让本步骤失败，绝不带着空包进 4.5 小时编译 =====
+for pk in $KENZO_PKGS; do
+  if [ ! -f "$PWD/package/$pk/Makefile" ]; then
+    echo "::error::package/$pk/Makefile 缺失，quickstart/iStore 生态未就位"
+    exit 1
+  fi
+done
+echo "OK: quickstart/iStore 六件套已就位: $KENZO_PKGS"
