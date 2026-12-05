@@ -283,12 +283,12 @@ jobs:
         touch release.txt
         echo "OpenWrt 24.10 x86_64 AIO (EFI + squashfs) - AMD 4500U dual-NIC" >> release.txt
         echo "内核 Linux 6.6.159 / immortalwrt openwrt-24.10" >> release.txt
-        echo "后台：http://192.168.2.1" >> release.txt
+        echo "后台：http://192.168.2.1 （80 直连，无证书告警；443 也可用）" >> release.txt
         echo "账号：root" >> release.txt
         echo "密码：password" >> release.txt
         echo "网口：LAN=eth0 / WAN=eth1" >> release.txt
-        echo "WiFi：Ciallo 2.4G+5G (sae-mixed, 密码 20000806)" >> release.txt
-        echo "内置：OpenClash / PassWall2 / mosdns / Docker / KVM / mwan3 / ZeroTier / samba4 / ddns" >> release.txt
+        echo "WiFi：Ciallo 5G (sae-mixed, 密码 20000806)" >> release.txt
+        echo "内置：OpenClash / PassWall2 / sing-box / xray-core / mosdns / Docker / KVM / mwan3 / ZeroTier / samba4 / ddns / iStore / quickstart 卡片首页" >> release.txt
         echo "编译源码：https://github.com/immortalwrt/immortalwrt (openwrt-24.10)" >> release.txt
         echo "status=success" >> $GITHUB_OUTPUT
 
