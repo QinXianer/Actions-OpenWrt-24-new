@@ -15,7 +15,10 @@ echo "=============================================================="
 echo " DIY part 2: x86 毛坯预置 v5（最终版）"
 echo "=============================================================="
 
-cd openwrt || exit 1
+# 修复（#18 教训）：workflow 在调用本脚本前已 cd 进 openwrt，
+# 直接 cd openwrt 会失败（openwrt 里没有 openwrt）。
+# 兼容两种上下文：仓库根（本地手工跑）就进入，已在 openwrt 内则原地不动。
+if [ -d openwrt ]; then cd openwrt; fi
 
 # ===== [0] golang 替换：feeds 1.23.x -> sbwml 26.x（Go 1.26）=====
 # mosdns v5 的 go.mod 要求 go>=1.24.9；所有 Go 包（sing-box/xray/mosdns/dockerd）随后用新 golang 编译
