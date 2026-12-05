@@ -3,6 +3,8 @@
 # https://github.com/P3TERX/Actions-OpenWrt
 # File name: diy-part2.sh
 # Description: OpenWrt DIY script part 2 (After Update feeds)
+# v4 (2026-12-05): 正式版——修菜单排序 find 路径、预置 80 端口直连（消除自签证书告警）、
+#                   移除无效 wan6 占位、默认停用 mwan3（其 wan6 探测目标不可达会断 IPv6）
 # v3 (2026-12-04): 毛坯策略——只预置基础项（IP/密码/WiFi/网口/菜单排序），
 #                   个性化配置（PPPoE 账号需用户填写、mwan3、dockerd、mosdns 等）烧机后设置并做备份恢复
 # 上一版错误: v1 写 target/linux/x86/files/ 全部无效; v2 塞了整机运行配置（用户否决，回退为毛坯）
@@ -23,15 +25,17 @@ grep -q '^CONFIG_MITIGATION_VMSCAPE=y' "$FRAG" || sed -i '/^CONFIG_MITIGATION_TS
 make defconfig 2>&1 | tail -3
 
 # [3] 服务菜单排序（此项只能编译解决，面板改动不持久）: PassWall2(0) -> OpenClash(10) -> MosDNS(50)
-OT=$(find package -name "openclash.lua" -path "*controller*" 2>/dev/null | head -1)
-[ -n "$OT" ] && sed -i 's/alias("admin", "services", "openclash", "client"), _("OpenClash"), 50)/alias("admin", "services", "openclash", "client"), _("OpenClash"), 10)/' "$OT" && echo "[3] openclash menu order 50->10"
-MO=$(find package/feeds -name "luci-app-mosdns.json" 2>/dev/null | head -1)
-[ -n "$MO" ] && sed -i '0,/"order": *30/s//"order": 50/' "$MO" && echo "[3] mosdns menu order 30->50"
+OT=$(find . -name "openclash.lua" -path "*controller*" 2>/dev/null | head -1)
+[ -n "$OT" ] && sed -i 's/_("OpenClash"), 50)/_("OpenClash"), 10)/' "$OT" && echo "[3] openclash menu order 50->10"
+MO=$(find . -path "*luci-app-mosdns.json" 2>/dev/null | head -1)
+LN=$(grep -n '"order": 30' "$MO" 2>/dev/null | head -1 | cut -d: -f1)
+[ -n "$LN" ] && [ -n "$MO" ] && sed -i "${LN}s/\"order\": 30/\"order\": 50/" "$MO" && echo "[3] mosdns menu order 30->50 (line $LN)"
 
 # ===== [4] files/ 毛坯预置（编译期写入，烧机即生效）=====
 mkdir -p files/etc/config files/etc/init.d
 
 # ---- network: LAN=eth0 192.168.2.1 / WAN=eth1（PPPoE 账号不预置，占位 dhcp 烧机后用户改拨号）----
+# v4: 删除 wan6 占位（eth1 上的 dhcpv6 无效，且会干扰 wan_6 的 IPv6 路由生成）
 cat > files/etc/config/network <<'NETEOF'
 config interface 'loopback'
 	option device 'lo'
@@ -58,10 +62,6 @@ config interface 'lan'
 config interface 'wan'
 	option device 'eth1'
 	option proto 'dhcp'
-
-config interface 'wan6'
-	option device 'eth1'
-	option proto 'dhcpv6'
 NETEOF
 
 # ---- wireless: MT7922 单射频 5G HE80 信道36（仅 radio0，双 radio 写法无效已实测）----
@@ -119,6 +119,28 @@ boot() {
 }
 INITEOF
 chmod +x files/etc/init.d/99firstboot
+
+# ---- [5] 80 端口直连：去掉 nginx 的 80->443 强制跳转（自签证书会导致整页"你的连接不是专用连接"）----
+mkdir -p files/etc/uci-defaults
+cat > files/etc/uci-defaults/99web-http <<'WEBEOF'
+#!/bin/sh
+uci -q delete nginx._redirect2ssl
+uci -q add_list nginx._lan.listen='80'
+uci -q add_list nginx._lan.listen='[::]:80'
+uci -q commit nginx
+[ -x /etc/init.d/nginx ] && /etc/init.d/nginx restart >/dev/null 2>&1
+exit 0
+WEBEOF
+chmod +x files/etc/uci-defaults/99web-http
+
+# ---- [6] 默认停用 mwan3（其默认 wan6 探测目标不可达，会让全部 IPv6 变 unreachable）----
+cat > files/etc/uci-defaults/99mwan3-off <<'MWEOF'
+#!/bin/sh
+/etc/init.d/mwan3 disable >/dev/null 2>&1
+/etc/init.d/mwan3 stop >/dev/null 2>&1
+exit 0
+MWEOF
+chmod +x files/etc/uci-defaults/99mwan3-off
 
 echo "[4] files/ 预置完成（毛坯）："
 find files -type f | sort
