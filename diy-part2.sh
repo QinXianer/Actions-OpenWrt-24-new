@@ -3,39 +3,88 @@
 # https://github.com/P3TERX/Actions-OpenWrt
 # File name: diy-part2.sh
 # Description: OpenWrt DIY script part 2 (After Update feeds)
-# v4 (2026-12-05): 正式版——修菜单排序 find 路径、预置 80 端口直连（消除自签证书告警）、
-#                   移除无效 wan6 占位、默认停用 mwan3（其 wan6 探测目标不可达会断 IPv6）
-# v3 (2026-12-04): 毛坯策略——只预置基础项（IP/密码/WiFi/网口/菜单排序），
-#                   个性化配置（PPPoE 账号需用户填写、mwan3、dockerd、mosdns 等）烧机后设置并做备份恢复
-# 上一版错误: v1 写 target/linux/x86/files/ 全部无效; v2 塞了整机运行配置（用户否决，回退为毛坯）
+# v5 (2026-12-05 最终版)：
+#   - [0] golang 1.23 -> 1.26 替换（mosdns v5 需 go>=1.24.9）
+#   - [0.1] 清除 feeds 自带 mosdns/v2ray-geodata（改用 package/ 下 sbwml v5 版）
+#   - [2] MosDNS 菜单 order 30→50（v5 clone 路径，直接绝对路径，吸取 find . 命中 build_dir 教训）
+#   - [2.1] mwan3 内置 NO_IPV6=1 补丁（根治启用 mwan3 后 IPv6 被 2061/2062 规则黑洞的 bug）
+#   - 保留 v4：内核碎片兜底、毛坯预置（LAN/WiFi/系统）、80 端口直连、默认停用 mwan3
 #
 
 echo "=============================================================="
-echo " DIY part 2: x86 毛坯预置 v3"
+echo " DIY part 2: x86 毛坯预置 v5（最终版）"
 echo "=============================================================="
 
-cd openwrt
+cd openwrt || exit 1
 
-# [1] 内核碎片兜底（官方源已含，幂等保留）
+# ===== [0] golang 替换：feeds 1.23.x -> sbwml 26.x（Go 1.26）=====
+# mosdns v5 的 go.mod 要求 go>=1.24.9；所有 Go 包（sing-box/xray/mosdns/dockerd）随后用新 golang 编译
+# /tmp/golang26 仓库结构 = feeds packages/lang/golang 目录结构（含 golang/ 子包目录）
+if [ -d /tmp/golang26/golang ]; then
+  rm -rf feeds/packages/lang/golang
+  cp -r /tmp/golang26 feeds/packages/lang/golang
+  echo "[0] golang 已替换为 26.x: $(grep -m1 'GO_VERSION_MAJOR_MINOR:=' feeds/packages/lang/golang/golang/Makefile | tr -d ' ')"
+else
+  echo "::error::/tmp/golang26/golang 不存在（diy-part1 未跑或失败）"
+  exit 1
+fi
+
+# ===== [0.1] 清除 feeds 自带 mosdns / v2ray-geodata（与 package/ 下 sbwml 版同名冲突）=====
+rm -rf feeds/packages/net/mosdns feeds/packages/net/v2ray-geodata
+rm -rf package/feeds/packages/mosdns package/feeds/packages/v2ray-geodata
+rm -rf package/feeds/packages/v2ray-geoip package/feeds/packages/v2ray-geosite
+find package/feeds -maxdepth 2 -type l \( -name mosdns -o -name v2ray-geodata -o -name v2ray-geoip -o -name v2ray-geosite \) -delete 2>/dev/null
+echo "[0.1] feeds mosdns/v2ray-geodata 已清除，改用 package/mosdns + package/v2ray-geodata（sbwml v5）"
+
+# ===== [1] 内核碎片兜底（官方源已含，幂等保留）=====
 FRAG="target/linux/x86/config-6.6"
 grep -q '^CONFIG_MITIGATION_TSA=y' "$FRAG" || sed -i '/^CONFIG_MITIGATION_ITS=y/a CONFIG_MITIGATION_TSA=y' "$FRAG"
 grep -q '^CONFIG_MITIGATION_VMSCAPE=y' "$FRAG" || sed -i '/^CONFIG_MITIGATION_TSA=y/a CONFIG_MITIGATION_VMSCAPE=y' "$FRAG"
 
-# [2] defconfig
+# ===== [2] 服务菜单排序: PassWall2(0) -> OpenClash(10) -> MosDNS(50) =====
+OT=$(find feeds package -name "openclash.lua" -path "*controller*" 2>/dev/null | head -1)
+[ -n "$OT" ] && sed -i 's/_("OpenClash"), 50)/_("OpenClash"), 10)/' "$OT" && echo "[2] openclash menu order 50->10 ($OT)"
+# mosdns：v5 clone 的固定路径（不再裸 find .，避免命中 build_dir 副本）
+MO="package/mosdns/luci-app-mosdns/root/usr/share/luci/menu.d/luci-app-mosdns.json"
+if [ -f "$MO" ]; then
+  # 只改顶层 admin/services/mosdns 的 order（文件里还有子页面的 order:30，不能用 g 全局替换）
+  sed -i '0,/"order": 30/s//"order": 50/' "$MO"
+  grep -m1 '"order": 50' "$MO" >/dev/null && echo "[2] mosdns menu order 30->50 ($MO)" || { echo "::error::mosdns order 修改失败"; exit 1; }
+else
+  echo "::error::mosdns menu json 缺失: $MO"
+  exit 1
+fi
+
+# ===== [2.1] mwan3 IPv6 补丁：NO_IPV6 恒为 1（强制 mwan3 只管 IPv4 主备切换）=====
+# 根因：mwan3 的 NO_IPV6 来自 `command -v ip6tables` 退出码，固件必有 ip6tables →
+#       v6 必被接管打标 → wan6/wanb6 未启用时全部 v6 流量被 2061/2062 规则黑洞。
+# 具体分析见《双WAN问题归档/双WAN-IPv6断网问题全记录.md》
+MW="feeds/packages/net/mwan3/files/lib/mwan3/common.sh"
+if [ -f "$MW" ]; then
+  sed -i 's/^NO_IPV6=.*/NO_IPV6=1/' "$MW"
+  # 保险：注释写进包里，防止将来 diff 时看不懂
+  sed -i '/^NO_IPV6=1/i # Patched: force v4-only (ip6tables presence must not enable v6 takeover)' "$MW"
+  grep '^NO_IPV6=1' "$MW" >/dev/null && echo "[2.1] mwan3 NO_IPV6=1 补丁已内置 ($MW)" || { echo "::error::mwan3 补丁失败"; exit 1; }
+else
+  echo "::error::mwan3 common.sh 缺失: $MW"
+  exit 1
+fi
+
+# ===== [3] defconfig =====
 make defconfig 2>&1 | tail -3
 
-# [3] 服务菜单排序（此项只能编译解决，面板改动不持久）: PassWall2(0) -> OpenClash(10) -> MosDNS(50)
-OT=$(find . -name "openclash.lua" -path "*controller*" 2>/dev/null | head -1)
-[ -n "$OT" ] && sed -i 's/_("OpenClash"), 50)/_("OpenClash"), 10)/' "$OT" && echo "[3] openclash menu order 50->10"
-MO=$(find . -path "*luci-app-mosdns.json" 2>/dev/null | head -1)
-LN=$(grep -n '"order": 30' "$MO" 2>/dev/null | head -1 | cut -d: -f1)
-[ -n "$LN" ] && [ -n "$MO" ] && sed -i "${LN}s/\"order\": 30/\"order\": 50/" "$MO" && echo "[3] mosdns menu order 30->50 (line $LN)"
+# ===== [4] 处理 .config 中 mosdns 相关符号解析校验 =====
+# v5 clone 后符号名不变（mosdns/luci-app-mosdns/v2ray-geoip/v2ray-geosite/geo2txt），defconfig 自动解析
+if grep -q 'CONFIG_PACKAGE_mosdns=y' .config; then
+  echo "[4] CONFIG_PACKAGE_mosdns=y 保持"
+fi
+if grep -q 'CONFIG_PACKAGE_luci-app-mosdns=y' .config; then
+  echo "[4] CONFIG_PACKAGE_luci-app-mosdns=y 保持"
+fi
 
-# ===== [4] files/ 毛坯预置（编译期写入，烧机即生效）=====
+# ===== [5] files/ 毛坯预置（编译期写入，烧机即生效）=====
 mkdir -p files/etc/config files/etc/init.d
 
-# ---- network: LAN=eth0 192.168.2.1 / WAN=eth1（PPPoE 账号不预置，占位 dhcp 烧机后用户改拨号）----
-# v4: 删除 wan6 占位（eth1 上的 dhcpv6 无效，且会干扰 wan_6 的 IPv6 路由生成）
 cat > files/etc/config/network <<'NETEOF'
 config interface 'loopback'
 	option device 'lo'
@@ -64,7 +113,6 @@ config interface 'wan'
 	option proto 'dhcp'
 NETEOF
 
-# ---- wireless: MT7922 单射频 5G HE80 信道36（仅 radio0，双 radio 写法无效已实测）----
 cat > files/etc/config/wireless <<'WIFIEOF'
 config wifi-device 'radio0'
 	option type 'mac80211'
@@ -84,7 +132,6 @@ config wifi-iface 'default_radio0'
 	option key '20000806'
 WIFIEOF
 
-# ---- system ----
 cat > files/etc/config/system <<'SYSEOF'
 config system
 	option hostname 'openwrt'
@@ -109,7 +156,6 @@ config imm_init
 	option opkg_mirror 'https://mirrors.vsean.net/openwrt'
 SYSEOF
 
-# ---- root 密码（首启 init 设一次）----
 cat > files/etc/init.d/99firstboot <<'INITEOF'
 #!/bin/sh /etc/rc.common
 # 首启设 root 密码（只执行一次）
@@ -120,7 +166,6 @@ boot() {
 INITEOF
 chmod +x files/etc/init.d/99firstboot
 
-# ---- [5] 80 端口直连：去掉 nginx 的 80->443 强制跳转（自签证书会导致整页"你的连接不是专用连接"）----
 mkdir -p files/etc/uci-defaults
 cat > files/etc/uci-defaults/99web-http <<'WEBEOF'
 #!/bin/sh
@@ -133,7 +178,6 @@ exit 0
 WEBEOF
 chmod +x files/etc/uci-defaults/99web-http
 
-# ---- [6] 默认停用 mwan3（其默认 wan6 探测目标不可达，会让全部 IPv6 变 unreachable）----
 cat > files/etc/uci-defaults/99mwan3-off <<'MWEOF'
 #!/bin/sh
 /etc/init.d/mwan3 disable >/dev/null 2>&1
@@ -142,9 +186,8 @@ exit 0
 MWEOF
 chmod +x files/etc/uci-defaults/99mwan3-off
 
-echo "[4] files/ 预置完成（毛坯）："
+echo "[5] files/ 预置完成（毛坯）："
 find files -type f | sort
 echo "=============================================================="
-echo " DIY part 2 完成"
-echo " 后续个性化（PPPoE 拨号 / mwan3 / dockerd 源 / mosdns / 备份）烧机后面板完成"
+echo " DIY part 2 完成（v5 最终版：golang26 + mosdns v5 + mwan3 v6 补丁 + order 修正）"
 echo "=============================================================="
