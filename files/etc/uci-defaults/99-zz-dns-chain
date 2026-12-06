@@ -1,0 +1,35 @@
+#!/bin/sh
+# 首启一次性配置（执行成功后本文件自动删除）
+# 作用：把 dnsmasq 上游接到 MosDNS(5335)，并防止"DNS 指向它但它没跑"的死局
+# 安全设计：如果 v2ray 数据缺失（MosDNS 跑不起来），就保持 MosDNS 关闭、
+#          也绝不把 dnsmasq 指向 5335，避免整网 DNS 瘫痪。
+
+GEO_OK=1
+[ -s /usr/share/v2ray/geoip.dat ] || GEO_OK=0
+[ -s /usr/share/v2ray/geosite.dat ] || GEO_OK=0
+
+if [ "$GEO_OK" = "1" ]; then
+	uci -q get mosdns.config >/dev/null 2>&1 || uci set mosdns.config=mosdns
+	uci -q set mosdns.config.enabled='1'
+	uci -q commit mosdns
+	uci -q set dhcp.@dnsmasq[0].noresolv='1'
+	uci -q delete dhcp.@dnsmasq[0].server
+	uci -q add_list dhcp.@dnsmasq[0].server='127.0.0.1#5335'
+	uci -q commit dhcp
+	/etc/init.d/mosdns enable
+else
+	uci -q set mosdns.config.enabled='0'
+	uci -q commit mosdns
+fi
+
+# 广告库缺失时，移除对应 ad_source 条目，防止 MosDNS 因加载失败而退出
+if [ ! -s /etc/mosdns/rule/adlist/anti-ad-domains.txt ] || \
+   [ ! -s /etc/mosdns/rule/adlist/domain ] || \
+   [ ! -s /etc/mosdns/rule/adlist/mosdns_adrules.txt ]; then
+	uci -q del_list mosdns.config.ad_source='https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt'
+	uci -q del_list mosdns.config.ad_source='https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain'
+	uci -q del_list mosdns.config.ad_source='https://raw.githubusercontent.com/Cats-Team/AdRules/main/mosdns_adrules.txt'
+	uci -q commit mosdns
+fi
+
+exit 0
