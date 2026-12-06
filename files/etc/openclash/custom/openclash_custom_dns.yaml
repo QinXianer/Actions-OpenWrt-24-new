@@ -1,0 +1,11 @@
+# 自定义 DNS 覆写 - 所有上游统一指向 MosDNS
+default-nameserver:
+  - 127.0.0.1:5335
+nameserver:
+  - 127.0.0.1:5335
+fallback:
+  - 127.0.0.1:5335
+proxy-server-nameserver:
+  - 127.0.0.1:5335
+nameserver-policy:
+  geosite:cn: 127.0.0.1:5335
