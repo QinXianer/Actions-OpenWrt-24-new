@@ -194,3 +194,51 @@ find files -type f | sort
 echo "=============================================================="
 echo " DIY part 2 完成（v5 最终版：golang26 + mosdns v5 + mwan3 v6 补丁 + order 修正）"
 echo "=============================================================="
+
+# ===== [6] 预置大文件：OpenClash 内核 / GEO 数据 / v2ray 数据 / MosDNS 广告库 =====
+# 说明：不含任何节点与订阅凭据；任一文件下载失败都不阻塞编译（只告警）。
+# 位置：粘贴到 diy-part2.sh 末尾（必须在 cd openwrt 之后执行，本脚本上下文已满足）
+
+# 6.0 修复经 GitHub 网页上传丢失的可执行位
+chmod +x files/etc/openclash/custom/*.sh 2>/dev/null || true
+chmod +x files/etc/uci-defaults/* 2>/dev/null || true
+
+mkdir -p files/etc/openclash/core files/usr/share/v2ray files/etc/mosdns/rule/adlist
+
+dl() { # dl <url> <out>
+  wget -q --timeout=90 --tries=2 -O "$2" "$1" && [ -s "$2" ] \
+    && echo "[6] OK $2 ($(du -h "$2" | cut -f1))" \
+    || { rm -f "$2"; echo "::warning::[6] 下载失败: $1"; }
+}
+
+# 6.1 OpenClash Meta 内核（linux-amd64-v3，与 .config 中 core_version 一致）
+if [ ! -s files/etc/openclash/core/clash_meta ]; then
+  if wget -q --timeout=180 --tries=2 -O /tmp/meta.tar.gz \
+       "https://github.com/vernesong/OpenClash/raw/core/master/meta/clash-linux-amd64-v3.tar.gz" \
+     && tar -xzf /tmp/meta.tar.gz -C /tmp 2>/dev/null; then
+    mv -f /tmp/clash files/etc/openclash/core/clash_meta 2>/dev/null \
+      && chmod +x files/etc/openclash/core/clash_meta \
+      && echo "[6] OK clash_meta ($(du -h files/etc/openclash/core/clash_meta | cut -f1))" \
+      || echo "::warning::[6] clash_meta 解包失败"
+  else
+    echo "::warning::[6] clash_meta 下载失败，首启需在 OpenClash 面板手动下载内核"
+  fi
+fi
+
+# 6.2 OpenClash GEO 数据（与 openclash 配置里的自定义 URL 一致）
+dl "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"      files/etc/openclash/GeoIP.dat
+dl "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"     files/etc/openclash/GeoSite.dat
+dl "https://testingcf.jsdelivr.net/gh/alecthw/mmdb_china_ip_list@release/lite/Country.mmdb" files/etc/openclash/Country.mmdb
+dl "https://testingcf.jsdelivr.net/gh/xishang0128/geoip@release/GeoLite2-ASN.mmdb"          files/etc/openclash/ASN.mmdb
+
+# 6.3 v2ray 数据（MosDNS v2dat_dump / PassWall2 geoview 依赖）
+dl "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"  files/usr/share/v2ray/geoip.dat
+dl "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat" files/usr/share/v2ray/geosite.dat
+
+# 6.4 MosDNS 广告规则（与 mosdns 配置 ad_source 一致；缺失时首启脚本会自动摘掉对应条目）
+dl "https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt" files/etc/mosdns/rule/adlist/anti-ad-domains.txt
+dl "https://raw.githubusercontent.com/neodevpro/neodevhost/master/domain"                          files/etc/mosdns/rule/adlist/domain
+dl "https://raw.githubusercontent.com/Cats-Team/AdRules/main/mosdns_adrules.txt"                   files/etc/mosdns/rule/adlist/mosdns_adrules.txt
+
+echo "[6] 预置文件清单："
+find files/etc/openclash files/usr/share/v2ray files/etc/mosdns/rule/adlist -type f -exec du -h {} + 2>/dev/null | sort || true
