@@ -1,0 +1,10 @@
+#!/bin/sh
+# 首启一次性：注册 WiFi 自愈的 cron 任务（每 2 分钟检查 radio0，掉线即拉起）
+# 追加式写入，绝不覆盖已有的 crontab 内容
+if [ -x /usr/bin/wifi-heal.sh ] || [ -f /usr/bin/wifi-heal.sh ]; then
+	chmod +x /usr/bin/wifi-heal.sh 2>/dev/null
+	grep -q 'wifi-heal' /etc/crontabs/root 2>/dev/null || \
+		echo '*/2 * * * * /usr/bin/wifi-heal.sh' >> /etc/crontabs/root
+	/etc/init.d/cron restart >/dev/null 2>&1
+fi
+exit 0
