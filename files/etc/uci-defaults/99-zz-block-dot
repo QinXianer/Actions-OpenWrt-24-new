@@ -1,0 +1,16 @@
+#!/bin/sh
+# 首启一次性：写入 DoT 853 拦截规则（对应已验证的 firewall.block_dot）
+uci -q get firewall.block_dot >/dev/null 2>&1 || {
+	uci set firewall.block_dot=rule
+	uci set firewall.block_dot.name='Block-DoT-LAN'
+	uci add_list firewall.block_dot.proto='tcp'
+	uci add_list firewall.block_dot.proto='udp'
+	uci set firewall.block_dot.src='lan'
+	uci set firewall.block_dot.dest='wan'
+	uci set firewall.block_dot.dest_port='853'
+	uci set firewall.block_dot.target='REJECT'
+	uci set firewall.block_dot.family='any'
+	uci commit firewall
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+exit 0
