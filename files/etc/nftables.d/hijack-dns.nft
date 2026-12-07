@@ -1,0 +1,7 @@
+chain dstnat_lan_dns {
+	type nat hook prerouting priority -90; policy accept;
+	iifname "br-lan" meta nfproto ipv4 meta mark 0 udp dport 53 counter redirect to :53 comment "!fw4: Hijack-DNS-LAN"
+	iifname "br-lan" meta nfproto ipv4 meta mark 0 tcp dport 53 counter redirect to :53 comment "!fw4: Hijack-DNS-LAN"
+	iifname "br-lan" meta nfproto ipv6 meta mark 0 udp dport 53 counter redirect to :53 comment "!fw4: Hijack-DNS-LAN"
+	iifname "br-lan" meta nfproto ipv6 meta mark 0 tcp dport 53 counter redirect to :53 comment "!fw4: Hijack-DNS-LAN"
+}
