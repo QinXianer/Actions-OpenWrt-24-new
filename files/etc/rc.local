@@ -1,0 +1,16 @@
+#!/bin/sh
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+# ---- WiFi 开机竞态自愈（MT7922 PHY 就绪慢于 netifd，开机 1 秒找 PHY 失败后永不重试）----
+# 与 cron 的 2 分钟周期监控互补：这里覆盖开机后的最初空窗
+(
+	sleep 10
+	[ "$(uci -q get wireless.radio0.disabled)" = "1" ] || \
+	if ! ubus call network.wireless status 2>/dev/null | grep -q '"up": true'; then
+		wifi up >/dev/null 2>&1
+		logger -t wifi-heal "radio0 setup failed at boot, issued wifi up"
+	fi
+) &
+
+exit 0
