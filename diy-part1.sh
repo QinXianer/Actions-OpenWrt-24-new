@@ -9,6 +9,9 @@
 #   整仓 clone 到 package/（mosdns 5.3.4-r15 + luci-app-mosdns 1.7.15 + geo2txt 配套）。
 #   v2ray-geodata 一并换 sbwml 版，golang 26.x 缓存到 /tmp（part2 在 feeds 装好后替换）。
 #
+# v6 (2026-12-15): 编入 FastNet（用户从 iStore 应用商店安装的外网测速插件，源码在
+#   istoreos-app-hub）。依赖链：fastnet(预编译二进制) + luci-app-fastnet + linkease-app-entry
+#   + luci-lib-linkeaseauth + luci-i18n-fastnet-zh-cn（po 自带，标准模板自建包）。
 
 # ===== 挂第三方源（标准 feed 格式）=====
 # 注意：不再挂 sbwml mosdns feed（main 分支已删 mosdns 包且新旧错配），v5 走 package/ clone
@@ -61,3 +64,54 @@ grep -q 'PKG_VERSION:=5.3.4' package/mosdns/mosdns/Makefile || { echo "::error::
 [ -f "package/v2ray-geodata/Makefile" ]             || { echo "::error::sbwml v2ray-geodata 缺失"; exit 1; }
 [ -f "/tmp/golang26/golang/Makefile" ]              || { echo "::error::golang 26.x 缓存异常"; exit 1; }
 echo "OK: mosdns v5 全家桶已就位（mosdns 5.3.4-r15 + luci 1.7.15 + geo2txt + geodata + golang26）"
+
+# ===== FastNet + 易有云依赖（istoreos-app-hub，luci-app-fastnet 官方源）=====
+# 2026-12-15：用户从 iStore 应用商店安装的外网测速插件，编进固件开箱即用
+# fastnet 本体是预编译二进制包（Makefile 从 app-hub releases 下载 amd64 tar.gz）
+rm -rf package/fastnet package/luci-app-fastnet package/linkease-app-entry package/luci-lib-linkeaseauth package/luci-i18n-fastnet-zh-cn
+git clone --depth 1 --filter=blob:none --sparse https://github.com/istoreos/istoreos-app-hub.git /tmp/app-hub
+git -C /tmp/app-hub sparse-checkout set apps/fastnet/fastnet apps/fastnet/luci-app-fastnet apps/linkeasefull/linkease-app-entry apps/linkeasefull/luci-lib-linkeaseauth
+cp -r /tmp/app-hub/apps/fastnet/fastnet "$PWD/package/"
+cp -r /tmp/app-hub/apps/fastnet/luci-app-fastnet "$PWD/package/"
+cp -r /tmp/app-hub/apps/linkeasefull/linkease-app-entry "$PWD/package/"
+cp -r /tmp/app-hub/apps/linkeasefull/luci-lib-linkeaseauth "$PWD/package/"
+rm -rf /tmp/app-hub
+
+# ===== luci-i18n-fastnet-zh-cn 自建（app-hub 无独立 i18n 包，po 在 luci-app-fastnet 里）=====
+mkdir -p package/luci-i18n-fastnet-zh-cn
+cat > package/luci-i18n-fastnet-zh-cn/Makefile <<'METAEOF'
+include $(TOPDIR)/rules.mk
+
+LUCI_TITLE:=Translations for fastnet (Chinese)
+LUCI_DEPENDS:=+luci-app-fastnet
+LUCI_PKGARCH:=all
+PKG_VERSION:=0.8.10-r1
+PKG_RELEASE:=
+
+define Package/luci-i18n-fastnet-zh-cn
+  SECTION:=luci
+  CATEGORY:=LuCI
+  SUBMENU:=3. Applications
+  TITLE:=$(LUCI_TITLE)
+  PKGARCH:=all
+  DEPENDS:=$(LUCI_DEPENDS)
+endef
+
+define Package/luci-i18n-fastnet-zh-cn/description
+  $(LUCI_TITLE)
+endef
+
+define BuildPackage/luci-i18n-fastnet-zh-cn
+endef
+
+$(eval $(call BuildPackage,luci-i18n-fastnet-zh-cn))
+METAEOF
+# po 从已拷入的 luci-app-fastnet 复制（po/<lang>/<app>.po 结构）
+cp -r package/luci-app-fastnet/po package/luci-i18n-fastnet-zh-cn/po
+
+# ===== 硬校验 3：FastNet 五件套 =====
+for pk in fastnet luci-app-fastnet linkease-app-entry luci-lib-linkeaseauth luci-i18n-fastnet-zh-cn; do
+  [ -f "$PWD/package/$pk/Makefile" ] || { echo "::error::FastNet 包 $pk 缺失"; exit 1; }
+done
+[ -n "$(find package/luci-i18n-fastnet-zh-cn/po -name '*.po' 2>/dev/null | head -1)" ] || { echo "::error::fastnet po 翻译缺失"; exit 1; }
+echo "OK: FastNet 五件套已就位（fastnet + luci-app-fastnet + linkease-app-entry + luci-lib-linkeaseauth + i18n 中文）"
