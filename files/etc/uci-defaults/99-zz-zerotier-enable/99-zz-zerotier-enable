@@ -1,9 +1,0 @@
-#!/bin/sh
-# ZeroTier 默认启动（2026-12-15 用户要求；配置在 files/etc/config/zerotier 已 enabled=1）
-# earth 网络 id=8056c2e21c000001 为 ZeroTier 官方公共测试网，换自己的网络改 uci 或面板
-uci -q set zerotier.global.enabled='1'
-uci -q set zerotier.earth.enabled='1'
-uci commit zerotier
-/etc/init.d/zerotier enable
-/etc/init.d/zerotier restart >/dev/null 2>&1
-exit 0
