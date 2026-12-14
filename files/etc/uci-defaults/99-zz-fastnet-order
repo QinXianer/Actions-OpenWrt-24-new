@@ -1,0 +1,10 @@
+#!/bin/sh
+# FastNet 若已安装，自动把菜单排到动态DNS(59)之后、网络唤醒(90)之前（2026-12-15）
+# 未安装则跳过（无害）；FastNet 是用户自装插件，重装后此脚本自动归位
+F=/usr/lib/lua/luci/controller/fastnet.lua
+if [ -f "$F" ]; then
+	sed -i 's/cbi("fastnet"), _("FastNet"), [0-9]*/cbi("fastnet"), _("FastNet"), 61/' "$F"
+	rm -rf /tmp/luci-*cache* /tmp/cachedata* 2>/dev/null
+	/etc/init.d/rpcd restart >/dev/null 2>&1
+fi
+exit 0
