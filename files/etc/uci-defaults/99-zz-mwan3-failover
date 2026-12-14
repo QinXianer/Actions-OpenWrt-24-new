@@ -1,0 +1,29 @@
+#!/bin/sh
+# 备份 WAN 自动识别 + mwan3 主备（2026-12-15 用户需求）
+# 平时走宽带（主），宽带掉线自动切 USB 备份（4G 上网棒 / 手机 USB 共享）
+# 接口自动识别由 hotplug.d/net/40-wanb-auto.sh 完成（插哪个口用哪个口）
+# 本脚本：刷机后默认建 wanb 接口 + 主备策略 + 启用 mwan3（覆盖固件默认停用）
+# 顺序注意：99mwan3-off 先 disable，本脚本 99-zz-* 后执行会重新 enable
+
+# 1. network.wanb 默认 eth2（USB 插入时 hotplug 自动覆盖为实际接口）
+uci -q delete network.wanb 2>/dev/null
+uci set network.wanb=interface
+uci set network.wanb.device='eth2'
+uci set network.wanb.proto='dhcp'
+uci set network.wanb.metric='20'
+uci commit network
+
+# 2. firewall wan zone 加 wanb（不做这步 LAN 设备无法经备份口上网）
+ZIDX=$(uci show firewall | grep "zone\[[0-9]*\].name='wan'" | head -1 | sed -E "s/firewall.@zone\[([0-9]+)\].name='wan'/\1/")
+[ -n "$ZIDX" ] && { uci -q del_list firewall.@zone[$ZIDX].network='wanb' 2>/dev/null; uci add_list firewall.@zone[$ZIDX].network='wanb'; }
+uci commit firewall
+
+# 3. mwan3 主备策略：wanb 启用，default_rule/https 用 wan_wanb（wan 主 wanb 备）
+uci set mwan3.wanb.enabled='1'
+uci set mwan3.default_rule_v4.use_policy='wan_wanb'
+uci set mwan3.https.use_policy='wan_wanb'
+uci commit mwan3
+
+# 4. 启用 mwan3 自启（覆盖 99mwan3-off 的默认停用）
+/etc/init.d/mwan3 enable
+exit 0
