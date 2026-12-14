@@ -4,7 +4,7 @@ config ddns 'global'
 	option ddns_loglines '250'
 	option upd_privateip '0'
 
-# 2026-12-14：linjia.dpdns.org IPv6 DDNS（实机已验证端到端：改假 IP 十秒内自动纠正）
+# 2026-12-14：linjia.dpdns.org IPv6 DDNS（实机已验证端到端）
 # 认证方式：username 必须是字面量 Bearer，password 填 Token（仅限 linjia DNS 编辑的小权限 Token）
 # 取 IP：ip_source=interface + ip_interface=pppoe-wan（wan_6 方案在 24.10 实测取不到，勿改回）
 # 注意：ddns-scripts 不会创建记录，只能更新；刷机后先在 CF 面板建好 AAAA 灰云记录再启用
@@ -13,7 +13,7 @@ config service 'linjia'
 	option lookup_host 'linjia.dpdns.org'
 	option domain 'linjia.dpdns.org'
 	option username 'Bearer'
-	option password '填入小权限Token'
+	option password 'cfut_SYpVQDDe3oIN3N0H1drdsSowu9L9z68nc9jOd37K884109f7'
 	option zone_id 'c8dce5fa01e89f2a0bffe99985f634be'
 	option interface 'wan'
 	option ip_source 'interface'
