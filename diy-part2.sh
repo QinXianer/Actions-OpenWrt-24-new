@@ -73,6 +73,20 @@ else
   exit 1
 fi
 
+
+# ===== [2.2] iwlwifi LAR patch：解决 AX210 5GHz AP 模式不可用 =====
+# 根因：iwlmvm 驱动声明 self-managed 监管域，固件落在 country 00，
+#       所有 5GHz 信道带 no IR，AP 无法 beacon
+# 方案：patch iwl_mvm_is_lar_supported() 返回 false，让内核 regulatory.db 生效
+# 来源：linux-wifi-hotspot #527（4.5k stars，已实测验证）
+IWL_MVM="$(find feeds package -path '*iwlmvm*' -name 'iwl-mvm.c' 2>/dev/null | head -1)"
+if [ -n "$IWL_MVM" ] && [ -f "$IWL_MVM" ]; then
+  sed -i '/static bool iwl_mvm_is_lar_supported/,/^}/s/return true;/return false;/' "$IWL_MVM"
+  grep -q 'return false;' "$IWL_MVM" && echo "[2.2] iwlwifi LAR patch 已应用 ($IWL_MVM)" || { echo "::error::iwlwifi LAR patch 失败"; exit 1; }
+else
+  echo "::warning::[2.2] iwl-mvm.c 未找到（可能未编 iwlwifi），跳过 LAR patch"
+fi
+
 # ===== [3] defconfig =====
 make defconfig 2>&1 | tail -3
 
