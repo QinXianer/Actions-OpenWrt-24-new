@@ -181,13 +181,6 @@ exit 0
 WEBEOF
 chmod +x files/etc/uci-defaults/99web-http
 
-cat > files/etc/uci-defaults/99mwan3-off <<'MWEOF'
-#!/bin/sh
-/etc/init.d/mwan3 disable >/dev/null 2>&1
-/etc/init.d/mwan3 stop >/dev/null 2>&1
-exit 0
-MWEOF
-chmod +x files/etc/uci-defaults/99mwan3-off
 
 echo "[5] files/ 预置完成（毛坯）："
 find files -type f | sort
