@@ -196,6 +196,16 @@ WEBEOF
 chmod +x files/etc/uci-defaults/99web-http
 
 
+
+# modprobe.d: iwlwifi LAR 禁用 + 国家码（AX210 5GHz AP 必需）
+mkdir -p files/etc/modprobe.d
+cat > files/etc/modprobe.d/iwlmvm-lar-disable.conf <<'MOD1EOF'
+options iwlmvm lar_disable=1
+MOD1EOF
+cat > files/etc/modprobe.d/cfg80211-regdom.conf <<'MOD2EOF'
+options cfg80211 ieee80211_regdom=CN
+MOD2EOF
+
 echo "[5] files/ 预置完成（毛坯）："
 find files -type f | sort
 echo "=============================================================="
